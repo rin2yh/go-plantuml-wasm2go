@@ -40,5 +40,5 @@ $ZIG cc -target wasm32-wasi -O2 -D_GNU_SOURCE -D_WASI_EMULATED_SIGNAL -D_WASI_EM
   -lwasi-emulated-signal -lwasi-emulated-process-clocks -Wl,-z,stack-size=16777216 -s \
   -Ibuild/quickjs host.c $SRC -o build/q.wasm
 # 既定のアセンブリ出力は QuickJS のジャンプテーブルで失敗するため -pure を使う
-wasm2go -pure -i build/q.wasm -o q/m.go -pkg q -import github.com/rin2yh/plantuml-go/research/quickjs/q
+wasm2go -pure -i build/q.wasm -o q/m.go -pkg q -import github.com/rin2yh/go-plantuml-wasm2go/research/quickjs/q
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o app .

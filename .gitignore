@@ -34,7 +34,7 @@ go.work.sum
 # .idea/
 # .vscode/
 
-### plantuml-go ###
+### go-plantuml-wasm2go ###
 # go generate の作業フォルダー。生成物の internal/engine はコミットする
 /internal/build/work/
 

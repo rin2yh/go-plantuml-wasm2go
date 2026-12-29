@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/rin2yh/plantuml-go/research/teavm-c/engine"
-	"github.com/rin2yh/plantuml-go/research/teavm-c/engine/base"
+	"github.com/rin2yh/go-plantuml-wasm2go/research/teavm-c/engine"
+	"github.com/rin2yh/go-plantuml-wasm2go/research/teavm-c/engine/base"
 )
 
 // maxMemory is reserved address space. Pages are only committed when used.

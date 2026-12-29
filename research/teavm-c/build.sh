@@ -62,6 +62,6 @@ echo "== wasm -> Go"
 cd "$HERE"
 rm -rf engine
 wasm2go -pure -i "$W/plantuml.wasm" -out-dir engine -pkg engine \
-  -import github.com/rin2yh/plantuml-go/research/teavm-c/engine > "$W/wasm2go.log" 2>&1
+  -import github.com/rin2yh/go-plantuml-wasm2go/research/teavm-c/engine > "$W/wasm2go.log" 2>&1
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o plantuml .
 ls -l plantuml

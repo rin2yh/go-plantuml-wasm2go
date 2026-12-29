@@ -1,5 +1,5 @@
 package p8
 
-import _ "github.com/rin2yh/plantuml-go/internal/engine/p7"
+import _ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p7"
 
 var _consts = [15]uintptr{98526564, 89310216, 89310248, 89311436, 89342776, 89342780, 89449112, 98526512, 98526496, 98524852, 89438004, 89311036, 89438008, 89438012, 98526520}

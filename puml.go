@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 
-	"github.com/rin2yh/plantuml-go/internal/plantuml"
+	"github.com/rin2yh/go-plantuml-wasm2go/internal/plantuml"
 )
 
 // ErrClosed is returned by Render after Close.

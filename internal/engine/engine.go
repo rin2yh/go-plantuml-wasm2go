@@ -1,11 +1,11 @@
 package engine
 
 import (
-	base "github.com/rin2yh/plantuml-go/internal/engine/base"
+	base "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
 	"sync"
 	"sync/atomic"
 	"unsafe"
-	_ "github.com/rin2yh/plantuml-go/internal/engine/p169"
+	_ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p169"
 	_ "embed"
 )
 
