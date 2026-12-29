@@ -45,8 +45,8 @@ PlantUML 本体の回帰テスト（`src/test/resources/vega`）を描き、本�
 照合の方法:
 
 ```sh
-go build -o vega ./internal/build/vega
-python3 internal/build/vega.py internal/build/work/plantuml ./vega
+go build -o internal/build/work/vega ./internal/build/vega
+python3 internal/build/vega.py internal/build/work/plantuml internal/build/work/vega
 ```
 
 ## 制限

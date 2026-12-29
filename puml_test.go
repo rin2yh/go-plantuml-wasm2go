@@ -55,6 +55,7 @@ func TestRender(t *testing.T) {
 		"class":        {example(t, "class.puml"), nil},
 		"large er":     {example(t, "large-er.puml"), nil},
 		"japanese":     {"@startuml\nAlice -> Bob : こんにちは\n@enduml", []string{"こんにちは"}},
+		"BOM":          {"\ufeff@startuml\nAlice -> Bob : hello\n@enduml", []string{">Alice<", ">hello<"}},
 		"escaping":     {"@startuml\nA -> B : a < b & c\n@enduml", []string{"a &lt; b &amp; c"}},
 		"state":        {"@startuml\n[*] --> Idle\nIdle --> [*]\n@enduml", []string{"Idle"}},
 		"activity":     {"@startuml\nstart\n:Work;\nstop\n@enduml", []string{"Work"}},
@@ -214,7 +215,7 @@ func TestWithFilesFolderChanges(t *testing.T) {
 
 func TestWithFilesInvalid(t *testing.T) {
 	root := t.TempDir()
-	for _, opt := range []Option{WithFiles(filepath.Join(root, "nosuch"), "."), WithFiles(root, "nosuch"), WithFiles(root, ".."), WithFiles("testdata", "seq.puml"), WithFiles("", ".")} {
+	for _, opt := range []Option{WithFiles(filepath.Join(root, "nosuch"), "."), WithFiles(root, "nosuch"), WithFiles(root, ".."), WithFiles("testdata", "seq.puml"), WithFiles("", "."), WithFiles("", "")} {
 		if _, err := New(opt); err == nil {
 			t.Error("New did not fail")
 		}
@@ -251,6 +252,21 @@ func TestRenderConcurrently(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+// A crash of the engine is an error, and does not affect the next diagram.
+func TestRenderAfterCrash(t *testing.T) {
+	r := newRenderer(t)
+	// This function calls itself until the engine has no memory left.
+	_, err := r.Render("@startuml\n!function $f($x)\n!return $f($x + 1)\n!endfunction\nA -> B : $f(1)\n@enduml")
+	if err == nil || !strings.Contains(err.Error(), "engine crashed") {
+		t.Fatalf("err = %v, want a crash", err)
+	}
+	svg, err := r.Render("@startuml\nA -> B\n@enduml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkSVG(t, svg)
 }
 
 func TestRenderAfterClose(t *testing.T) {

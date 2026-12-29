@@ -21,8 +21,9 @@ var ErrClosed = errors.New("puml: renderer is closed")
 // Renderer renders diagrams. It is safe for concurrent use: every render runs
 // an engine of its own.
 type Renderer struct {
-	files  plantuml.Files
-	closed atomic.Bool
+	files     plantuml.Files
+	withFiles bool
+	closed    atomic.Bool
 }
 
 // An Option changes what New returns.
@@ -35,7 +36,7 @@ type Option func(*Renderer)
 //
 // Without this option, diagrams read no files.
 func WithFiles(root, dir string) Option {
-	return func(r *Renderer) { r.files = plantuml.Files{Root: root, Dir: dir} }
+	return func(r *Renderer) { r.files, r.withFiles = plantuml.Files{Root: root, Dir: dir}, true }
 }
 
 // New returns a Renderer.
@@ -44,7 +45,7 @@ func New(opts ...Option) (*Renderer, error) {
 	for _, opt := range opts {
 		opt(r)
 	}
-	if r.files != (plantuml.Files{}) {
+	if r.withFiles {
 		if err := check(r.files); err != nil {
 			return nil, fmt.Errorf("puml: %w", err)
 		}
