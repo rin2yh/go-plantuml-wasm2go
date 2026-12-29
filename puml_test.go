@@ -114,6 +114,7 @@ func TestRenderAfterOtherDiagrams(t *testing.T) {
 	for _, source := range []string{
 		"@startuml\n!theme amiga\nA -> B\n@enduml",
 		"@startuml\n!theme nosuchtheme\nA -> B\n@enduml",
+		"@startuml\n!theme sunlust\nA -> B\n@enduml", // left out by build.sh
 		"@startuml\n!include <nosuchlib/x>\n@enduml",
 	} {
 		if _, err := r.Render(source); err != nil {

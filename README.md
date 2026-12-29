@@ -16,16 +16,16 @@ svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 
 ## 生成
 
-エンジンの生成コード（約 23MB）は Git に入れていません。最初に生成が必要です。
+エンジンの生成コード（約 23MB）はコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
 
 ```sh
-pip install ziglang
+pip install ziglang==0.17.1
 go install github.com/goccy/wasm2go/cmd/wasm2go@72c98d6
 go generate .
 go test .
 ```
 
-`gcc`、`git`、`node`、`npm` も使います。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
+`gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`THIRD_PARTY_NOTICES` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
 
 ## 仕組み
 
@@ -54,6 +54,7 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 ## 制限
 
 - 標準ライブラリ（`!include <C4/C4_Context>` など）とファイルの `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
+- テーマ `sunlust` は GPL 3+ のため同梱していない。
 - 1 つの `Renderer` は 1 図ずつ処理する。実行中の描画は中断できない。
 
 ## 性能（linux/amd64、2 回目以降）
@@ -76,3 +77,7 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 - `research/teavm-c/`: Java を C 経由で変換
 - `research/teavm-c-min/`: 同じ方式で、MIT 版から SVG 出力だけを変換
 - `research/wasmgc/`: 公式 `plantuml.wasm` の直接変換
+
+## ライセンス
+
+MIT License です。生成コードには PlantUML（MIT）、Graphviz（EPL 1.0）、QuickJS（MIT）などが含まれ、それぞれのライセンスに従います。一覧と全文は [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) にあります。このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
