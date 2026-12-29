@@ -23,14 +23,15 @@ go generate .
 go test .
 ```
 
-`gcc`、`git`、`npm` も使います。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
+`gcc`、`git`、`node`、`npm` も使います。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
 
 ## 仕組み
 
 1. `plantuml.js` を QuickJS のバイトコードにして埋め込む（実行時の構文解析に約 10 秒かかるため）
 2. QuickJS を wasm にし、wasm2go で Go に変換する
 3. `shim.js` が、エンジンの使う範囲の DOM と文字計測を代替する
-4. `viz-global.js` に入っている Graphviz の wasm も Go に変換し、DOT から SVG への変換だけを引き受ける
+4. `optimize.mjs` が、`java.lang.String` の検索系メソッドを JS の組み込みに置き換える（大きな図で約 4 割短縮）
+5. `viz-global.js` に入っている Graphviz の wasm も Go に変換し、DOT から SVG への変換だけを引き受ける
 
 文字幅は Arial / Helvetica 相当の表から求め、SVG の `textLength` にも書きます。表示側の書体が違っても枠に収まります。
 
@@ -49,8 +50,10 @@ go test .
 
 | 図 | 時間 |
 |---|---:|
-| seq.puml | 96ms |
-| class.puml | 104ms |
-| large-er.puml（699 行） | 5.2 秒 |
+| seq.puml | 93ms |
+| class.puml | 98ms |
+| large-er.puml（699 行） | 3.2 秒 |
 
 起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 14.5MB。
+
+大きな図の残りの時間は、多数の小さな JS 関数に分散している。QuickJS の `-O3` と Go の PGO は、効果が計測の揺れの範囲だった。

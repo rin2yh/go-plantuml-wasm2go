@@ -1,6 +1,6 @@
 #!/bin/sh
 # internal/engine（QuickJS と plantuml.js）と internal/graphviz/viz（Graphviz）を生成する。
-# 必要: go, gcc, git, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+# 必要: go, gcc, git, node, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
 set -eu
 cd "$(dirname "$0")"
 
@@ -25,16 +25,19 @@ ENGINE="$W/core-$PLANTUML_VERSION/plantuml.js"
 # 末尾の export 文から renderToString の短縮名を取り出す
 FN=$(tail -c 300 "$ENGINE" | sed -n 's/.*[{,]\([A-Za-z0-9_$]*\) as renderToString.*/\1/p')
 [ -n "$FN" ] || { echo "renderToString export not found" >&2; exit 1; }
+# パイプにすると失敗が隠れるため、ファイルを経由する
+node optimize.mjs < "$ENGINE" > "$W/plantuml.js"
 {
   cat metrics.js shim.js
   echo '(()=>{'
-  sed 's/^export{[^}]*};*[[:space:]]*$//' "$ENGINE"
+  sed 's/^export{[^}]*};*[[:space:]]*$//' "$W/plantuml.js"
   echo "globalThis.__renderToString=$FN;})();"
 } > "$W/bundle.js"
 
 SRC="$W/quickjs/quickjs.c $W/quickjs/libregexp.c $W/quickjs/libunicode.c $W/quickjs/dtoa.c"
 gcc -O2 -D_GNU_SOURCE -DCOMPILER -I"$W/quickjs" host.c $SRC -lm -lpthread -o "$W/compile"
-"$W/compile" < "$W/bundle.js" | gzip -9 -n > "$OUT/plantuml.bc.gz"
+"$W/compile" < "$W/bundle.js" > "$W/plantuml.bc"
+gzip -9 -n < "$W/plantuml.bc" > "$OUT/plantuml.bc.gz"
 
 $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
   -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS \
