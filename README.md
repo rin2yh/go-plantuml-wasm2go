@@ -14,6 +14,20 @@ defer r.Close()
 svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 ```
 
+`Render` はファイルを読みません。`!include` などで手元のファイルを読む図には、`RenderFS` で読める範囲を渡します。
+
+```go
+root, err := os.OpenRoot("docs")
+if err != nil {
+	return err
+}
+defer root.Close()
+// 相対パスは docs/diagrams が基準。docs の外は読めない
+svg, err := r.RenderFS(source, root.FS(), "diagrams")
+```
+
+`!include`、`!include_once`、`!include_many`、`!includesub`、`!theme ... from` に対応しています。範囲は `fs.FS` なら何でもよく、`embed.FS` も使えます。`os.DirFS` はシンボリックリンクをたどって範囲の外に出るため、信頼できない図には `os.Root` を使ってください。
+
 ## 生成
 
 エンジンの生成コード（約 23MB）はコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
@@ -49,11 +63,13 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 
 比べたのは同じ版の公式エンジンの出力で、本体のテストが持つ期待値（JVM 用の専用形式）ではない。
 
+ファイルを渡す `RenderFS` は、回帰テストのうち `!include` などを含む 15 件と、本体の `check-file-loader.js` のファイルを使う 26 件で同じように比べ、すべて一致した。
+
 文字の計測は、Liberation フォントの Chrome と 7 図で比べた。横幅は 2 倍解像度の Chrome と一致し、高さは 0〜2.5% 大きい。
 
 ## 制限
 
-- 標準ライブラリ（`!include <C4/C4_Context>` など）とファイルの `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
+- 標準ライブラリ（`!include <C4/C4_Context>` など）と URL の `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
 - テーマ `sunlust` は GPL 3+ のため同梱していない。
 - 1 つの `Renderer` は 1 図ずつ処理する。実行中の描画は中断できない。
 

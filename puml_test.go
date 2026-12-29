@@ -4,10 +4,13 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 )
 
 func newRenderer(t testing.TB) *Renderer {
@@ -96,6 +99,153 @@ func TestRenderUsesGraphviz(t *testing.T) {
 		}
 		if !strings.Contains(string(svg[:200]), size) {
 			t.Errorf("%s: want %s in %s", name, size, svg[:200])
+		}
+	}
+}
+
+func files(m map[string]string) fs.FS {
+	fsys := fstest.MapFS{}
+	for name, text := range m {
+		fsys[name] = &fstest.MapFile{Data: []byte(text)}
+	}
+	return fsys
+}
+
+func TestRenderFS(t *testing.T) {
+	r := newRenderer(t)
+	fsys := files(map[string]string{
+		"secret.puml":                     "participant Secret",
+		"docs/greeting.puml":              "participant Greeting",
+		"docs/bom.puml":                   "\ufeff@startuml\nparticipant こんにちは\n@enduml",
+		"docs/binary.puml":                "participant Binary\x00",
+		"docs/counter.puml":               "!$n = $n + 1",
+		"docs/common/nested.puml":         "!include ../parts/leaf.puml\nparticipant Nested",
+		"docs/parts/leaf.puml":            "participant Leaf",
+		"docs/subs.puml":                  "!startsub PART\nparticipant Inside\n!endsub\nparticipant Outside",
+		"docs/two.puml":                   "@startuml(id=ONE)\nparticipant One\n@enduml\n@startuml(id=TWO)\nparticipant Two\n@enduml",
+		"docs/themes/puml-theme-own.puml": "skinparam backgroundColor #FEDCBA\n!include greeting.puml",
+	})
+	const count = "\nparticipant \"count $n\" as C"
+	const failed = "cannot include"
+	tests := map[string]struct {
+		dir, lines  string
+		want, avoid []string
+	}{
+		"include":           {"docs", "!include greeting.puml", []string{"Greeting"}, []string{failed}},
+		"from the root":     {".", "!include docs/greeting.puml", []string{"Greeting"}, []string{failed}},
+		"parent directory":  {"docs/common", "!include ../greeting.puml", []string{"Greeting"}, []string{failed}},
+		"nested":            {"docs", "!include common/nested.puml", []string{"Nested", "Leaf"}, []string{failed}},
+		"byte order mark":   {"docs", "!include bom.puml", []string{"こんにちは"}, []string{failed}},
+		"selector":          {"docs", "!include two.puml!TWO", []string{"Two"}, []string{failed, "One"}},
+		"include twice":     {"docs", "!$n = 0\n!include counter.puml\n!include counter.puml" + count, []string{"count 1"}, nil},
+		"include_many":      {"docs", "!$n = 0\n!include_many counter.puml\n!include_many counter.puml" + count, []string{"count 2"}, nil},
+		"include_once":      {"docs", "!include_once greeting.puml\n!include_once greeting.puml", []string{"already been included"}, nil},
+		"includesub":        {"docs", "!includesub subs.puml!PART", []string{"Inside"}, []string{failed, "Outside"}},
+		"theme":             {"docs", "!theme own from themes", []string{"#FEDCBA", "Greeting"}, []string{failed}},
+		"missing":           {"docs", "!include nosuch.puml", []string{"cannot include nosuch.puml"}, nil},
+		"missing theme":     {"docs", "!theme nosuch from themes", []string{"Cannot load theme nosuch"}, nil},
+		"directory":         {"docs", "!include common", []string{failed}, nil},
+		"binary":            {"docs", "!include binary.puml", []string{failed}, nil},
+		"outside":           {"docs", "!include ../../secret.puml", []string{failed}, []string{"participant Secret"}},
+		"absolute":          {"docs", "!include /secret.puml", []string{failed}, []string{"participant Secret"}},
+		"standard library":  {"docs", "!include <nosuchlib/x>", []string{failed}, nil},
+		"nothing to read":   {"docs", "", []string{"Alice"}, nil},
+		"missing directory": {"nosuch", "!include greeting.puml", []string{failed}, nil},
+	}
+	const plain = "@startuml\nAlice -> Bob\n@enduml"
+	want, err := r.Render(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			svg, err := r.RenderFS("@startuml\n"+tt.lines+"\nAlice -> Bob\n@enduml", fsys, tt.dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkSVG(t, svg)
+			for _, w := range tt.want {
+				if !strings.Contains(string(svg), w) {
+					t.Errorf("SVG does not contain %q", w)
+				}
+			}
+			for _, a := range tt.avoid {
+				if strings.Contains(string(svg), a) {
+					t.Errorf("SVG contains %q", a)
+				}
+			}
+			// Neither the files nor a failure may affect the next diagram.
+			if got, err := r.Render(plain); err != nil {
+				t.Fatal(err)
+			} else if string(got) != string(want) {
+				t.Error("the plain diagram changed")
+			}
+		})
+	}
+}
+
+// The files of one call must be out of reach of the next, and be read anew.
+func TestRenderFSForgetsFiles(t *testing.T) {
+	r := newRenderer(t)
+	const source = "@startuml\n!include a.puml\nAlice -> Bob\n@enduml"
+	for _, name := range []string{"First", "Second"} {
+		svg, err := r.RenderFS(source, files(map[string]string{"a.puml": "participant " + name}), ".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(svg), name) {
+			t.Errorf("SVG does not contain %q", name)
+		}
+	}
+	svg, err := r.Render(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), "cannot include a.puml") {
+		t.Error("Render included a file")
+	}
+}
+
+func TestRenderFSRoot(t *testing.T) {
+	r := newRenderer(t)
+	tmp := t.TempDir()
+	if err := os.Mkdir(filepath.Join(tmp, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"secret.puml": "participant Secret", "docs/a.puml": "participant Allowed"} {
+		if err := os.WriteFile(filepath.Join(tmp, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := os.OpenRoot(filepath.Join(tmp, "docs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	svg, err := r.RenderFS("@startuml\n!include a.puml\nAlice -> Bob\n@enduml", root.FS(), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), "Allowed") {
+		t.Error("the file was not included")
+	}
+	if err := os.Symlink(filepath.Join("..", "secret.puml"), filepath.Join(tmp, "docs", "link.puml")); err != nil {
+		t.Skip(err) // Windows may forbid symbolic links
+	}
+	svg, err = r.RenderFS("@startuml\n!include link.puml\nAlice -> Bob\n@enduml", root.FS(), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), "cannot include link.puml") {
+		t.Error("a symbolic link led out of the root")
+	}
+}
+
+func TestRenderFSInvalidDir(t *testing.T) {
+	r := newRenderer(t)
+	for _, dir := range []string{"", "..", "/docs", "docs/"} {
+		if _, err := r.RenderFS("@startuml\n@enduml", files(nil), dir); !errors.Is(err, fs.ErrInvalid) {
+			t.Errorf("dir %q: err = %v, want fs.ErrInvalid", dir, err)
 		}
 	}
 }

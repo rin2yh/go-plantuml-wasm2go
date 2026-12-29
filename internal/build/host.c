@@ -34,6 +34,12 @@ __attribute__((import_module("host"), import_name("resource"))) char *host_resou
 // RGBA の画素を PNG の data URL にする。malloc した領域を返す。失敗したら NULL。
 __attribute__((import_module("host"), import_name("png"))) char *host_png(const uint8_t *rgba, int width, int height);
 
+// include されたファイルを渡す。from は読み込み元の識別子で、図そのものからなら空。malloc した
+// 領域を返し、先頭 1 バイトが 0 なら続きは NUL 終端の識別子と中身、1 ならエラーメッセージ。
+// 読み込み元が設定されていなければ NULL。
+__attribute__((import_module("host"), import_name("file"))) char *host_file(const char *path, size_t path_len,
+                                                                            const char *from, size_t from_len);
+
 static JSRuntime *rt;
 static JSContext *ctx;
 static const char *out;
@@ -89,6 +95,34 @@ static JSValue js_png(JSContext *c, JSValueConst self, int argc, JSValueConst *a
   return v;
 }
 
+// [識別子, 中身] を返す。読み込み元が設定されていなければ null。
+static JSValue js_file(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+  size_t path_len, from_len;
+  const char *path = JS_ToCStringLen(c, &path_len, argv[0]);
+  if (!path) return JS_EXCEPTION;
+  const char *from = JS_ToCStringLen(c, &from_len, argv[1]);
+  if (!from) {
+    JS_FreeCString(c, path);
+    return JS_EXCEPTION;
+  }
+  char *res = host_file(path, path_len, from, from_len);
+  JS_FreeCString(c, path);
+  JS_FreeCString(c, from);
+  if (!res) return JS_NULL;
+  JSValue v;
+  if (res[0]) {
+    // InternalError は JS の catch で捕まえられず、エンジンが止まる
+    v = JS_ThrowPlainError(c, "%s", res + 1);
+  } else {
+    const char *id = res + 1;
+    v = JS_NewArray(c);
+    JS_SetPropertyUint32(c, v, 0, JS_NewString(c, id));
+    JS_SetPropertyUint32(c, v, 1, JS_NewString(c, id + strlen(id) + 1));
+  }
+  free(res);
+  return v;
+}
+
 EXPORT(pu_alloc) void *pu_alloc(size_t n) { return malloc(n); }
 EXPORT(pu_free) void pu_free(void *p) { free(p); }
 EXPORT(pu_out) const char *pu_out(void) { return out; }
@@ -103,6 +137,7 @@ EXPORT(pu_init) int pu_init(const uint8_t *code, size_t len) {
   JS_SetPropertyStr(ctx, global, "__graphviz", JS_NewCFunction(ctx, js_graphviz, "__graphviz", 1));
   JS_SetPropertyStr(ctx, global, "__png", JS_NewCFunction(ctx, js_png, "__png", 3));
   JS_SetPropertyStr(ctx, global, "__load", JS_NewCFunction(ctx, js_load, "__load", 1));
+  JS_SetPropertyStr(ctx, global, "__file", JS_NewCFunction(ctx, js_file, "__file", 2));
   JS_FreeValue(ctx, global);
   JSValue v = JS_ReadObject(ctx, code, len, JS_READ_OBJ_BYTECODE);
   if (!JS_IsException(v)) v = JS_EvalFunction(ctx, v);

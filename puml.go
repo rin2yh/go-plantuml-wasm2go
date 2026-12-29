@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"sync"
 
 	"github.com/rin2yh/plantuml-go/internal/engine"
@@ -46,7 +47,32 @@ func New() (*Renderer, error) {
 
 // Render returns the SVG of the first diagram in source. Syntax errors in the
 // diagram are drawn into the SVG by PlantUML and are not reported as an error.
+//
+// Render reads no files: a directive such as !include foo.puml is drawn as an
+// error. Use RenderFS to allow it.
 func (r *Renderer) Render(source string) ([]byte, error) {
+	return r.render(source, nil, "")
+}
+
+// RenderFS is like Render, but lets the diagram read files of fsys with
+// !include, !include_once, !include_many, !includesub and !theme ... from.
+//
+// dir is the slash-separated directory of the diagram in fsys, "." for its
+// root. Relative paths in the diagram start there, and those in an included
+// file start at the directory of that file. As in PlantUML, those in a theme
+// start where the paths of the file that uses the theme do.
+//
+// Absolute paths and paths that leave fsys are not read. [os.DirFS] follows
+// symbolic links out of its directory; use [os.Root.FS] for diagrams that are
+// not trusted. A file that cannot be read is drawn into the SVG as an error.
+func (r *Renderer) RenderFS(source string, fsys fs.FS, dir string) ([]byte, error) {
+	if !fs.ValidPath(dir) {
+		return nil, fmt.Errorf("puml: %w", &fs.PathError{Op: "render", Path: dir, Err: fs.ErrInvalid})
+	}
+	return r.render(source, fsys, dir)
+}
+
+func (r *Renderer) render(source string, fsys fs.FS, dir string) ([]byte, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -59,6 +85,9 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 		}
 		r.mod = mod
 	}
+
+	r.host.fsys, r.host.dir = fsys, dir
+	defer func() { r.host.fsys, r.host.dir = nil, "" }()
 
 	var svg []byte
 	err := guard(func() error {

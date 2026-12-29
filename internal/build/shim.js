@@ -138,6 +138,13 @@ globalThis.PLANTUML_STDLIB_LOADER = (name, ok, fail) => {
   if (__load(name)) ok(); else fail(`${name} is not bundled`);
 };
 
+// include されたファイルは Go 側から読む。false を返すと、この関数がないときと同じ失敗になる。
+globalThis.PLANTUML_FILE_LOADER = (path, from, ok) => {
+  const file = __file(path, from ?? ''); // 読めなければ例外になり、エンジンが失敗として扱う
+  if (!file) return false;
+  ok(...file);
+};
+
 // host.c から呼ばれる。結果は [0: SVG, 1: 図のエラー, 2: エンジンの停止] と文字列の組。
 let result;
 globalThis.__start = (source) => {
