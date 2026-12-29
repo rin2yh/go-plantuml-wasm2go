@@ -1,3 +1,4 @@
+### Go ###
 # If you prefer the allow list template instead of the deny list, see community template:
 # https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
 #
@@ -32,3 +33,15 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+### plantuml-go ###
+# render: go generate の生成物
+/render/internal/build/work/
+/render/internal/engine/*
+!/render/internal/engine/bytecode.go
+
+# research/quickjs: build.sh の生成物
+/research/quickjs/build/
+/research/quickjs/q/
+/research/quickjs/all.js.gz
+/research/quickjs/app

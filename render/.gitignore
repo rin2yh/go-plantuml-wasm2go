@@ -1,3 +1,0 @@
-/internal/build/work/
-/internal/engine/*
-!/internal/engine/bytecode.go
