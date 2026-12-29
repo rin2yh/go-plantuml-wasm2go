@@ -43,9 +43,9 @@ cp -r "$P/src/teavm-c/native" .
 sed -i.bak 's/^    int32_t teavm_initNewInstance(/    static inline int32_t teavm_initNewInstance(/' core.h
 python3 "$B/patch.py"
 
-# 埋め込むファイル。GPL のテーマは除き、標準ライブラリは MIT の C4 だけにする
+# 埋め込むファイル。本体の C 版（build.gradle.kts の copyNativeResources）と同じにする
 R=$P/src/main/resources
-mkdir -p native/resources/stdlib
+mkdir -p native/resources
 cp -r "$R/themes" "$R/svg" "$R/sprites" "$R/openiconic" native/resources/
 cp -r "$R/net/sourceforge/plantuml/emoji/data" native/resources/emoji
 cp -r "$R/org/scilab/forge/jlatexmath" native/resources/jlatexmath
@@ -54,16 +54,11 @@ mkdir -p native/resources/openpdf/org/openpdf/text/pdf/fonts native/resources/op
 cp "$R/org/openpdf/text/pdf/fonts/"*.afm "$R/org/openpdf/text/pdf/fonts/glyphlist.txt" \
   native/resources/openpdf/org/openpdf/text/pdf/fonts/
 cp "$R/org/openpdf/text/error_messages/en.lng" native/resources/openpdf/org/openpdf/text/error_messages/
-cp -r "$R/stdlib/c4" "$R/stdlib/home.spm" native/resources/stdlib/
-rm native/resources/themes/puml-theme-sunlust.puml
-if grep -il '^license: *[AL]*GPL' native/resources/themes/*.puml; then
-  echo "a GPL theme is left" >&2
-  exit 1
-fi
+cp -r "$R/stdlib" native/resources/
 gcc -O1 native/embed_tool.c -o embed_tool
 (cd native/resources && {
   find themes/*.puml svg/*.min.css svg/*.min.js sprites openiconic/*.svg openiconic/all.txt \
-    emoji/emoji.txt emoji/*.svg stdlib openpdf -type f ! -name '*.md' ! -name '*.sha1'
+    emoji/emoji.txt emoji/*.svg stdlib/home.spm stdlib/*/*.spm openpdf -type f
   find jlatexmath -name '*.xml' -o -name glyphs.bin
 } | LC_ALL=C sort | sed "s#.*#&=$PWD/&#") > resources.list
 ./embed_tool units/resources.c resources.list

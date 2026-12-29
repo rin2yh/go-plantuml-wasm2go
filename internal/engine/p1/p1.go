@@ -5,7 +5,7 @@ import (
 	_ "github.com/rin2yh/plantuml-go/internal/engine/p0"
 )
 
-var _consts = [9]uintptr{89390180, 89391892, 74354060, 80314060, 89391840, 89391824, 80314068, 80314072, 80314076}
+var _consts = [9]uintptr{98524852, 98526564, 83488732, 89448732, 98526512, 98526496, 89448740, 89448744, 89448748}
 
 func InitElemSeg_1_0(m *base.Module) {
 	m.T0[9582] = Fn22204

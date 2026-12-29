@@ -18,15 +18,15 @@ func NewWithWASIReserve(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Import
 		}
 	}(base.SetPanicOnFault(true))
 	__memcap := reserveBytes
-	if __memcap < 89456640 {
-		__memcap = 89456640
+	if __memcap < 98566144 {
+		__memcap = 98566144
 	}
 	m.MemMu = &sync.Mutex{}
 	m.MemSize = &atomic.Uint64{}
 	m.Threads = &base.ThreadPool{}
 	m.MaxMem = 4294967296
-	m.Memory = base.InitLinearMemory(m, uint64(89456640), uint64(__memcap))
-	m.MemSize.Store(89456640)
+	m.Memory = base.InitLinearMemory(m, uint64(98566144), uint64(__memcap))
+	m.MemSize.Store(98566144)
 	m.M = unsafe.Pointer(unsafe.SliceData(m.Memory))
 	m.T0 = make([]any, 10606)
 	m.G0 = int32(67108864)
@@ -190,7 +190,7 @@ func NewWithWASIReserve(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Import
 	InitElemSeg_169_13(m)
 	InitElemSeg_169_14(m)
 	InitElemSeg_169_15(m)
-	m.DataEnd = 80299440
+	m.DataEnd = 89434112
 	initData_0(m)
 	return m
 }
@@ -200,7 +200,7 @@ func NewWithWASIReserve(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Import
 // the reservation (e.g. to cover an interpreter's whole boot and
 // avoid reallocating/copying linear memory on the first grow).
 func NewWithWASI(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports) *base.Module {
-	return NewWithWASIReserve(wasi_snapshot_preview1, 111820800)
+	return NewWithWASIReserve(wasi_snapshot_preview1, 123207680)
 }
 // New constructs a *Module using NewWASI(WASIConfig{}) for the
 // wasi_snapshot_preview1 import, which gives the guest nothing it
@@ -210,7 +210,7 @@ func New() *base.Module {
 	return NewWithWASI(base.NewWASI(base.WASIConfig{}))
 }
 
-const InitialMemoryBytes = 89456640
+const InitialMemoryBytes = 98566144
 
 func NewWithMemory(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, memory []byte, memSize uint64) *base.Module {
 	m := &base.Module{Wasi_snapshot_preview1: wasi_snapshot_preview1}
@@ -396,7 +396,7 @@ func NewWithMemory(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, me
 	InitElemSeg_169_13(m)
 	InitElemSeg_169_14(m)
 	InitElemSeg_169_15(m)
-	m.DataEnd = 80299440
+	m.DataEnd = 89434112
 	return m
 }
 func NewFromSnapshot(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, memory []byte, memSize uint64, globals []uint64) *base.Module {
@@ -583,12 +583,12 @@ func NewFromSnapshot(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, 
 	InitElemSeg_169_13(m)
 	InitElemSeg_169_14(m)
 	InitElemSeg_169_15(m)
-	m.DataEnd = 80299440
+	m.DataEnd = 89434112
 	base.RestoreGlobals(m, globals)
 	return m
 }
 func initData_0(m *base.Module) {
-	copy(m.Memory[67108864:], wasm2goData_data_bin[0:13190576])
+	copy(m.Memory[67108864:], wasm2goData_data_bin[0:22325248])
 }
 // InstallDataSegments copies the module's active data segments into
 // memory, as New does into the memory it allocates. NewWithMemory takes
