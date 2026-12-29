@@ -1,7 +1,7 @@
 package p0
 
 import (
-	base "github.com/rin2yh/plantuml-go/internal/engine/base"
+	base "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
 	"math"
 	"unsafe"
 )

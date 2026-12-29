@@ -6,7 +6,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"github.com/rin2yh/plantuml-go/research/quickjs/q"
+	"github.com/rin2yh/go-plantuml-wasm2go/research/quickjs/q"
 	"os"
 	"time"
 )

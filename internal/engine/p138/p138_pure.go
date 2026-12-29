@@ -1,8 +1,8 @@
 package p138
 
 import (
-	base "github.com/rin2yh/plantuml-go/internal/engine/base"
-	_ "github.com/rin2yh/plantuml-go/internal/engine/p137"
+	base "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
+	_ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p137"
 	"math"
 	"unsafe"
 )

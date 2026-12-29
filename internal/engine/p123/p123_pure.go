@@ -1,8 +1,8 @@
 package p123
 
 import (
-	base "github.com/rin2yh/plantuml-go/internal/engine/base"
-	_ "github.com/rin2yh/plantuml-go/internal/engine/p122"
+	base "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
+	_ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p122"
 	"math"
 	"unsafe"
 )

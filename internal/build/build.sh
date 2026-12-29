@@ -89,7 +89,7 @@ $ZIG cc -target wasm32-wasi -Os -mexception-handling objects/*.o -lsetjmp \
 echo "== wasm -> Go"
 rm -rf "$OUT"
 wasm2go -pure -i "$W/plantuml.wasm" -out-dir "$OUT" -pkg engine \
-  -import github.com/rin2yh/plantuml-go/internal/engine > "$W/wasm2go.log" 2>&1 || {
+  -import github.com/rin2yh/go-plantuml-wasm2go/internal/engine > "$W/wasm2go.log" 2>&1 || {
   cat "$W/wasm2go.log" >&2
   exit 1
 }

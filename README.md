@@ -1,10 +1,10 @@
-# plantuml-go
+# go-plantuml-wasm2go
 
 PlantUML 本体（Java）を Go に変換し、図を SVG にするライブラリです。
 cgo と wasm ランタイムは使いません。PlantUML 公式のプロジェクトではありません。
 
 ```go
-import puml "github.com/rin2yh/plantuml-go"
+import puml "github.com/rin2yh/go-plantuml-wasm2go"
 
 r, err := puml.New()
 if err != nil {

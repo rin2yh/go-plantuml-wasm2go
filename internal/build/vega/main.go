@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/rin2yh/plantuml-go/internal/plantuml"
+	"github.com/rin2yh/go-plantuml-wasm2go/internal/plantuml"
 )
 
 func main() {

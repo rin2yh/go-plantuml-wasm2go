@@ -1,8 +1,8 @@
 package p29
 
 import (
-	base "github.com/rin2yh/plantuml-go/internal/engine/base"
-	_ "github.com/rin2yh/plantuml-go/internal/engine/p28"
+	base "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
+	_ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p28"
 	"math"
 	"unsafe"
 )

@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/rin2yh/plantuml-go/internal/engine"
-	"github.com/rin2yh/plantuml-go/internal/engine/base"
+	"github.com/rin2yh/go-plantuml-wasm2go/internal/engine"
+	"github.com/rin2yh/go-plantuml-wasm2go/internal/engine/base"
 )
 
 // reserve is the memory set aside for one run. On 64-bit Linux and macOS it is
