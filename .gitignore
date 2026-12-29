@@ -51,3 +51,8 @@ go.work.sum
 /research/teavm-c/work/
 /research/teavm-c/engine/
 /research/teavm-c/plantuml
+
+# research/teavm-c-min: build.sh の生成物
+/research/teavm-c-min/work/
+/research/teavm-c-min/engine/
+/research/teavm-c-min/plantuml-svg
