@@ -39,6 +39,7 @@ go.work.sum
 /render/internal/build/work/
 /render/internal/engine/*
 !/render/internal/engine/bytecode.go
+/render/internal/graphviz/viz/
 
 # research/quickjs: build.sh の生成物
 /research/quickjs/build/

@@ -24,6 +24,10 @@ int main(void) {
 #else
 #define EXPORT(name) __attribute__((export_name(#name)))
 
+// Go 側の Graphviz を呼ぶ。malloc した領域を返し、先頭 1 バイトが 0 なら続きは SVG、
+// 1 ならエラーメッセージ。確保に失敗したら NULL。
+__attribute__((import_module("host"), import_name("graphviz"))) char *host_graphviz(const char *dot, size_t len);
+
 static JSRuntime *rt;
 static JSContext *ctx;
 static const char *out;
@@ -36,6 +40,18 @@ static void set_out(JSValue v) {
   JS_FreeValue(ctx, v);
 }
 
+static JSValue js_graphviz(JSContext *c, JSValueConst self, int argc, JSValueConst *argv) {
+  size_t len;
+  const char *dot = JS_ToCStringLen(c, &len, argv[0]);
+  if (!dot) return JS_EXCEPTION;
+  char *res = host_graphviz(dot, len);
+  JS_FreeCString(c, dot);
+  if (!res) return JS_ThrowOutOfMemory(c);
+  JSValue v = res[0] ? JS_ThrowInternalError(c, "%s", res + 1) : JS_NewString(c, res + 1);
+  free(res);
+  return v;
+}
+
 EXPORT(pu_alloc) void *pu_alloc(size_t n) { return malloc(n); }
 EXPORT(pu_free) void pu_free(void *p) { free(p); }
 EXPORT(pu_out) const char *pu_out(void) { return out; }
@@ -46,6 +62,9 @@ EXPORT(pu_init) int pu_init(const uint8_t *code, size_t len) {
   rt = JS_NewRuntime();
   JS_SetMaxStackSize(rt, 12 << 20);
   ctx = JS_NewContext(rt);
+  JSValue global = JS_GetGlobalObject(ctx);
+  JS_SetPropertyStr(ctx, global, "__graphviz", JS_NewCFunction(ctx, js_graphviz, "__graphviz", 1));
+  JS_FreeValue(ctx, global);
   JSValue v = JS_ReadObject(ctx, code, len, JS_READ_OBJ_BYTECODE);
   if (!JS_IsException(v)) v = JS_EvalFunction(ctx, v);
   if (JS_IsException(v)) {

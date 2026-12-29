@@ -27,6 +27,7 @@ var ErrClosed = errors.New("render: renderer is closed")
 // renders one diagram at a time.
 type Renderer struct {
 	mu     sync.Mutex
+	host   host
 	mod    *engine.Module // nil until the next render after a crash
 	closed bool
 }
@@ -34,11 +35,13 @@ type Renderer struct {
 // New starts an engine. The first render of an engine is slower than the
 // following ones, because PlantUML initializes itself lazily.
 func New() (*Renderer, error) {
-	mod, err := start()
+	r := &Renderer{}
+	mod, err := start(&r.host)
 	if err != nil {
 		return nil, err
 	}
-	return &Renderer{mod: mod}, nil
+	r.mod = mod
+	return r, nil
 }
 
 // Render returns the SVG of the first diagram in source. Syntax errors in the
@@ -50,7 +53,7 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 		return nil, ErrClosed
 	}
 	if r.mod == nil {
-		mod, err := start()
+		mod, err := start(&r.host)
 		if err != nil {
 			return nil, err
 		}
@@ -95,6 +98,7 @@ func (r *Renderer) release() {
 		r.mod.ReleaseMemory()
 		r.mod = nil
 	}
+	r.host.close()
 }
 
 var bytecode = sync.OnceValues(func() ([]byte, error) {
@@ -109,14 +113,14 @@ var bytecode = sync.OnceValues(func() ([]byte, error) {
 	return b, nil
 })
 
-func start() (*engine.Module, error) {
+func start(h *host) (*engine.Module, error) {
 	code, err := bytecode()
 	if err != nil {
 		return nil, err
 	}
 	var mod *engine.Module
 	err = guard(func() error {
-		mod = engine.NewWithWASIReserve(engine.NewWASI(engine.WASIConfig{}), maxMemory)
+		mod = engine.NewWithWASIReserve(engine.NewWASI(engine.WASIConfig{}), h, maxMemory)
 		mod.Initialize()
 		ptr, err := write(mod, code)
 		if err != nil {
