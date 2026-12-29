@@ -2,6 +2,8 @@ name: Generate
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '43 4 * * 1'
 
 permissions:
   contents: read
@@ -10,8 +12,54 @@ concurrency:
   group: generate-${{ github.ref }}
 
 jobs:
+  # A scheduled run goes on only for a new version that has no pull request yet,
+  # open or rejected. A manual run always goes on.
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      generate: ${{ steps.check.outputs.generate }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(npm view @plantuml/core version)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::unexpected @plantuml/core version: $version"
+            exit 1
+          fi
+          generate=true
+          if [ "$EVENT" = schedule ]; then
+            if grep -qxF "PLANTUML_VERSION=$version" internal/build/build.sh; then
+              echo "PlantUML $version is already in use." | tee -a "$GITHUB_STEP_SUMMARY"
+              generate=false
+            else
+              heads=$(gh pr list --state all --limit 1000 --json headRefName --jq '.[].headRefName')
+              if grep -qF "generate/$version-" <<<"$heads"; then
+                echo "PlantUML $version already has a pull request." | tee -a "$GITHUB_STEP_SUMMARY"
+                generate=false
+              fi
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "generate=$generate" >> "$GITHUB_OUTPUT"
+
   generate:
     name: Generate
+    needs: check
+    if: needs.check.outputs.generate == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -27,13 +75,9 @@ jobs:
           go-version-file: go.mod
 
       - name: Use the latest PlantUML
-        run: |
-          version=$(npm view @plantuml/core version)
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::unexpected @plantuml/core version: $version"
-            exit 1
-          fi
-          sed -i "s/^PLANTUML_VERSION=.*/PLANTUML_VERSION=$version/" internal/build/build.sh
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: sed -i "s/^PLANTUML_VERSION=.*/PLANTUML_VERSION=$VERSION/" internal/build/build.sh
 
       # Keep these versions the same as in README.md.
       - name: Install zig and wasm2go
@@ -54,7 +98,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.ref_name }}
-          BRANCH: generate/${{ github.run_id }}-${{ github.run_attempt }}
+          VERSION: ${{ needs.check.outputs.version }}
+          BRANCH: generate/${{ needs.check.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git add NOTICE internal/build/build.sh internal/engine internal/graphviz/viz
@@ -62,8 +107,7 @@ jobs:
             echo "The generated engine is up to date." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          version=$(sed -n 's/^PLANTUML_VERSION=//p' internal/build/build.sh)
-          title="Regenerate the engine with PlantUML $version"
+          title="Regenerate the engine with PlantUML $VERSION"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
