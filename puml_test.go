@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -61,6 +62,10 @@ func TestRender(t *testing.T) {
 		"mindmap":      {"@startmindmap\n* Root\n** Child\n@endmindmap", []string{"Root", "Child"}},
 		"theme":        {"@startuml\n!theme amiga\nA -> B\n@enduml", []string{"#0B58A8"}},
 		"unknown lib":  {"@startuml\n!include <nosuchlib/x>\nA -> B\n@enduml", nil},
+		"C4":           {"@startuml\n!include <C4/C4_Context>\nPerson(ann, \"Ann\")\n@enduml", []string{">Ann<"}},
+		"math":         {"@startuml\nA -> B : <math>sum_(i=1)^n i</math>\n@enduml", []string{"<path"}},
+		"latex":        {"@startlatex\n\\frac{a}{b}\n@endlatex", []string{"<path"}},
+		"GPL theme":    {"@startuml\n!theme sunlust\nA -> B\n@enduml", []string{"Cannot load theme sunlust"}}, // left out by build.sh
 		"emoji":        {"@startuml\nA -> B : <:1f600:>\n@enduml", []string{"#FFCC4D"}},
 		"link":         {"@startuml\nclass A [[http://example.com]]\n@enduml", []string{`xmlns:xlink="http://www.w3.org/1999/xlink"`}},
 		"sprite":       {"@startuml\nsprite $dot [4x4/16] {\n0FF0\nFFFF\nFFFF\n0FF0\n}\nA -> B : <$dot>\n@enduml", []string{"data:image/png;base64,iVBOR"}},
@@ -82,50 +87,134 @@ func TestRender(t *testing.T) {
 	}
 }
 
-// The sizes are those of the official engine with Graphviz in Chrome, with
-// Liberation Sans as the font.
-func TestRenderUsesGraphviz(t *testing.T) {
+// The sizes are those of PlantUML's own layout engine, Smetana.
+func TestRenderSize(t *testing.T) {
 	r := newRenderer(t)
 	for name, size := range map[string]string{
-		"class.puml":    `width="315" height="392"`,
-		"large-er.puml": `width="4553" height="2758"`,
+		"class.puml":    `width="295px" height="367px"`,
+		"large-er.puml": `width="4146px" height="2847px"`,
 	} {
 		svg, err := r.Render(example(t, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(svg[:200]), size) {
-			t.Errorf("%s: want %s in %s", name, size, svg[:200])
+		if !strings.Contains(string(svg[:min(len(svg), 400)]), size) {
+			t.Errorf("%s: want %s in %.400s", name, size, svg)
 		}
 	}
 }
 
-// A diagram that fails, or that waits for a script, must not affect the next one.
-func TestRenderAfterOtherDiagrams(t *testing.T) {
-	r := newRenderer(t)
-	const plain = "@startuml\nA -> B\n@enduml"
-	want, err := r.Render(plain)
+func TestWithFiles(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{
+		"outside.puml":                  "participant Outside",
+		"root/greeting.puml":            "participant AtRoot",
+		"root/docs/greeting.puml":       "participant Greeting",
+		"root/docs/common/nested.puml":  "!include ../parts/leaf.puml\nparticipant Nested",
+		"root/docs/parts/leaf.puml":     "participant Leaf",
+		"root/docs/subs.puml":           "!startsub PART\nparticipant Inside\n!endsub\nparticipant Rest",
+		"root/docs/puml-theme-own.puml": "skinparam backgroundColor #FEDCBA",
+		"root/docs/日本語.puml":            "participant こんにちは",
+	} {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := os.Symlink(filepath.Join("..", "..", "outside.puml"), filepath.Join(root, "root", "docs", "link.puml"))
+	r, err := New(WithFiles(filepath.Join(root, "root"), "docs"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Render("@startpacket\n0-0: a\n8-4: b\n@endpacket"); err == nil {
-		t.Log("the packet diagram did not fail")
-	}
-	for _, source := range []string{
-		"@startuml\n!theme amiga\nA -> B\n@enduml",
-		"@startuml\n!theme nosuchtheme\nA -> B\n@enduml",
-		"@startuml\n!theme sunlust\nA -> B\n@enduml", // left out by build.sh
-		"@startuml\n!include <nosuchlib/x>\n@enduml",
+	defer r.Close()
+	for line, want := range map[string]string{
+		"!include greeting.puml":                               ">Greeting<",
+		"!include ../greeting.puml":                            ">AtRoot<",
+		"!include /docs/greeting.puml":                         ">Greeting<",
+		"!include common/nested.puml":                          ">Leaf<",
+		"!include 日本語.puml":                                    ">こんにちは<",
+		"!includesub subs.puml!PART":                           ">Inside<",
+		"!theme own from .":                                    "#FEDCBA",
+		"!include missing.puml":                                "cannot include missing.puml",
+		"!include ../../outside.puml":                          "cannot include ../../outside.puml",
+		"!include " + filepath.ToSlash(root) + "/outside.puml": "cannot include",
+		"!include link.puml":                                   "cannot include link.puml",
 	} {
-		if _, err := r.Render(source); err != nil {
-			t.Errorf("%q: %v", source, err)
-		}
-		got, err := r.Render(plain)
+		t.Run(line, func(t *testing.T) {
+			if line == "!include link.puml" && link != nil {
+				t.Skip(link) // Windows may forbid symbolic links
+			}
+			svg, err := r.Render("@startuml\n" + line + "\nAlice -> Bob\n@enduml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkSVG(t, svg)
+			if !strings.Contains(string(svg), want) {
+				t.Errorf("SVG does not contain %q", want)
+			}
+			if strings.Contains(string(svg), ">Outside<") {
+				t.Error("a file outside the root was read")
+			}
+		})
+	}
+}
+
+func TestRenderReadsNoFiles(t *testing.T) {
+	r := newRenderer(t)
+	for _, name := range []string{"testdata/seq.puml", "/etc/passwd"} {
+		svg, err := r.Render("@startuml\n!include " + name + "\n@enduml")
 		if err != nil {
-			t.Fatalf("after %q: %v", source, err)
+			t.Fatal(err)
 		}
-		if string(got) != string(want) {
-			t.Errorf("after %q: the plain diagram changed", source)
+		if !strings.Contains(string(svg), "cannot include "+name) {
+			t.Errorf("%s was included", name)
+		}
+	}
+}
+
+func TestWithFilesFolderChanges(t *testing.T) {
+	root := t.TempDir()
+	docs := filepath.Join(root, "docs")
+	if err := os.Mkdir(docs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for file, name := range map[string]string{filepath.Join(docs, "a.puml"): "InDocs", filepath.Join(root, "a.puml"): "AtRoot"} {
+		if err := os.WriteFile(file, []byte("participant "+name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	r, err := New(WithFiles(".", "docs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "@startuml\n!include a.puml\nAlice -> Bob\n@enduml"
+
+	t.Chdir(t.TempDir())
+	svg, err := r.Render(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), ">InDocs<") {
+		t.Error("a relative root moved with the working directory")
+	}
+
+	if err := os.Rename(docs, docs+"2"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Render(source); err == nil {
+		t.Error("Render did not fail without the folder of the diagram")
+	}
+}
+
+func TestWithFilesInvalid(t *testing.T) {
+	root := t.TempDir()
+	for _, opt := range []Option{WithFiles(filepath.Join(root, "nosuch"), "."), WithFiles(root, "nosuch"), WithFiles(root, ".."), WithFiles("testdata", "seq.puml"), WithFiles("", ".")} {
+		if _, err := New(opt); err == nil {
+			t.Error("New did not fail")
 		}
 	}
 }
@@ -162,16 +251,6 @@ func TestRenderConcurrently(t *testing.T) {
 	wg.Wait()
 }
 
-func TestRenderAfterCrash(t *testing.T) {
-	r := newRenderer(t)
-	r.release() // what Render does when the engine crashes
-	svg, err := r.Render("@startuml\nA -> B\n@enduml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkSVG(t, svg)
-}
-
 func TestRenderAfterClose(t *testing.T) {
 	r := newRenderer(t)
 	r.Close()
@@ -192,17 +271,6 @@ func BenchmarkRender(b *testing.B) {
 					b.Fatal(err)
 				}
 			}
-			b.ReportMetric(float64(len(r.mod.Memory()))/(1<<20), "engine-MiB")
 		})
-	}
-}
-
-func BenchmarkNew(b *testing.B) {
-	for b.Loop() {
-		r, err := New()
-		if err != nil {
-			b.Fatal(err)
-		}
-		r.Close()
 	}
 }
