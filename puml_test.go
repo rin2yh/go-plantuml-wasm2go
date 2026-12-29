@@ -4,7 +4,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -104,6 +106,30 @@ func TestWithStdlib(t *testing.T) {
 		if !strings.Contains(string(svg), want) {
 			t.Errorf("%q: SVG does not contain %q", source, want)
 		}
+	}
+}
+
+// A library that cannot be read is an error, not a picture or the bundled C4,
+// and does not affect diagrams that do not use it.
+func TestWithStdlibUnreadable(t *testing.T) {
+	missing := fstest.MapFS{"C4/C4_Context.puml": {Mode: fs.ModeSymlink, Data: []byte("nosuchfile")}}
+	broken := fstest.MapFS{"C4/data.json": {Data: []byte("{")}}
+	for name, fsys := range map[string]fs.FS{
+		"missing root": os.DirFS(filepath.Join(t.TempDir(), "missing")),
+		"missing file": missing,
+		"invalid JSON": broken,
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRenderer(t, WithStdlib(fsys))
+			for range 2 {
+				if _, err := r.Render("@startuml\n!include <C4/C4_Context>\nA -> B\n@enduml"); err == nil {
+					t.Error("no error")
+				}
+			}
+			if _, err := r.Render("@startuml\nA -> B\n@enduml"); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }
 

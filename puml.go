@@ -40,7 +40,8 @@ type Option func(*Renderer)
 // !include <office/Servers/web_server>. The root of fsys holds one directory
 // per library with its .puml files, like the directory stdlib in
 // https://github.com/plantuml/plantuml-stdlib. A library in fsys takes
-// precedence over a bundled one; C4 is bundled.
+// precedence over a bundled one; C4 is bundled. Render returns an error if a
+// library that the diagram uses cannot be read.
 func WithStdlib(fsys fs.FS) Option {
 	return func(r *Renderer) { r.host.stdlib = fsys }
 }
@@ -77,6 +78,7 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 	}
 
 	var svg []byte
+	r.host.err = nil
 	err := guard(func() error {
 		src, err := write(r.mod, []byte(source))
 		if err != nil {
@@ -97,6 +99,10 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 	if crash := (*crashError)(nil); errors.As(err, &crash) {
 		// The engine stopped halfway, so its memory cannot be trusted.
 		r.release()
+	}
+	if err == nil && r.host.err != nil {
+		// The engine only draws that it cannot include the file.
+		err = fmt.Errorf("puml: standard library: %w", r.host.err)
 	}
 	if err != nil {
 		return nil, err

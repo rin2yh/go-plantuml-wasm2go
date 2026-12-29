@@ -2,7 +2,8 @@ package stdlib
 
 import (
 	"errors"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -30,15 +31,41 @@ func TestScript(t *testing.T) {
 	}
 }
 
+func TestScriptByteOrderMark(t *testing.T) {
+	const bom = "\ufeff"
+	marked, err := Script(fstest.MapFS{
+		"lib/README.md": {Data: []byte(bom + "---\nlink: other\n---\n")},
+		"lib/x.puml":    {Data: []byte(bom + "@startuml\nA -> B\n@enduml\n")},
+		"lib/d.json":    {Data: []byte(bom + "{}")},
+	}, "lib")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := Script(fstest.MapFS{
+		"lib/README.md": {Data: []byte("---\nlink: other\n---\n")},
+		"lib/x.puml":    {Data: []byte("A -> B\n")},
+		"lib/d.json":    {Data: []byte("{}")},
+	}, "lib")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(marked) != string(plain) {
+		t.Errorf("got\n%s\nwant\n%s", marked, plain)
+	}
+}
+
 func TestScriptErrors(t *testing.T) {
 	fsys := fstest.MapFS{
 		"lib/x.puml":      {Data: []byte("x")},
 		"broken/bad.json": {Data: []byte("alert(1)")},
 	}
 	for _, name := range []string{"nosuchlib", "", ".", "..", "../lib", "lib/x", `lib\x`} {
-		if _, err := Script(fsys, name); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("Script(%q): err = %v, want ErrNotExist", name, err)
+		if _, err := Script(fsys, name); !errors.Is(err, ErrUnknown) {
+			t.Errorf("Script(%q): err = %v, want ErrUnknown", name, err)
 		}
+	}
+	if _, err := Script(os.DirFS(filepath.Join(t.TempDir(), "missing")), "lib"); err == nil || errors.Is(err, ErrUnknown) {
+		t.Errorf("missing root: err = %v, want another error than ErrUnknown", err)
 	}
 	if _, err := Script(fsys, "broken"); err == nil || !strings.Contains(err.Error(), "bad.json") {
 		t.Errorf("err = %v, want one that names bad.json", err)

@@ -19,6 +19,7 @@ import (
 type host struct {
 	graphviz *graphviz.Graphviz
 	stdlib   fs.FS // set by WithStdlib, may be nil
+	err      error // why stdlib could not be read during this render
 }
 
 // Graphviz is called by the engine with a graph in the DOT language. It
@@ -66,7 +67,8 @@ func (h *host) script(file string) ([]byte, error) {
 	}
 	if h.stdlib != nil {
 		src, err := stdlib.Script(h.stdlib, lib)
-		if !errors.Is(err, fs.ErrNotExist) {
+		if !errors.Is(err, stdlib.ErrUnknown) {
+			h.err = err
 			return src, err
 		}
 	}
