@@ -39,9 +39,19 @@ gcc -O2 -D_GNU_SOURCE -DCOMPILER -I"$W/quickjs" host.c $SRC -lm -lpthread -o "$W
 "$W/compile" < "$W/bundle.js" > "$W/plantuml.bc"
 gzip -9 -n < "$W/plantuml.bc" > "$OUT/plantuml.bc.gz"
 
+# テーマ sunlust は GPL 3+ なので同梱しない。1 テーマが 1 行に入っている
+THEMES="$W/core-$PLANTUML_VERSION/themes.js"
+[ "$(grep -c '^g\.PLANTUML_THEMES\["sunlust"\]=' "$THEMES")" = 1 ] || { echo "theme sunlust not found" >&2; exit 1; }
+grep -v '^g\.PLANTUML_THEMES\["sunlust"\]=' "$THEMES" > "$W/themes.js"
+if grep -n 'license: *[AL]*GPL' "$W/themes.js" | cut -c1-80 | grep .; then
+  echo "a GPL theme is left in themes.js" >&2
+  exit 1
+fi
+cp "$W/core-$PLANTUML_VERSION/emoji.js" "$W/core-$PLANTUML_VERSION/openiconic.js" "$W"
+
 mkdir -p "$OUT/resources"
 for f in themes emoji openiconic; do
-  gzip -9 -n < "$W/core-$PLANTUML_VERSION/$f.js" > "$OUT/resources/$f.js.gz"
+  gzip -9 -n < "$W/$f.js" > "$OUT/resources/$f.js.gz"
 done
 
 $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
