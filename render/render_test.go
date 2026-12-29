@@ -77,6 +77,24 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// The sizes are those of the official engine with Graphviz in Chrome, with
+// Liberation Sans as the font.
+func TestRenderUsesGraphviz(t *testing.T) {
+	r := newRenderer(t)
+	for name, size := range map[string]string{
+		"class.puml":    `width="315" height="392"`,
+		"large-er.puml": `width="4553" height="2758"`,
+	} {
+		svg, err := r.Render(example(t, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(svg[:200]), size) {
+			t.Errorf("%s: want %s in %s", name, size, svg[:200])
+		}
+	}
+}
+
 func TestRenderIsRepeatable(t *testing.T) {
 	r := newRenderer(t)
 	src := example(t, "seq.puml")

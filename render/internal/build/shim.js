@@ -111,6 +111,15 @@ globalThis.document = {
 };
 globalThis.XMLSerializer = class { serializeToString(n) { return n.outerHTML; } };
 
+// Viz.js の代わりに Go 側の Graphviz を使う。インスタンスを先に置くと、エンジンは Promise を待たない。
+globalThis.__plantumlVizInstance = {
+  renderString(dot, { format, engine }) {
+    if (format !== 'svg' || engine !== 'dot') throw new Error(`unsupported Graphviz call: ${engine}, ${format}`);
+    return __graphviz(dot);
+  },
+};
+globalThis.PLANTUML_VIZ = { instance: () => Promise.resolve(__plantumlVizInstance) };
+
 // host.c から呼ばれる。[成功したか, SVG またはエラーメッセージ] を返す。
 globalThis.__render = (source) => {
   let result = null;

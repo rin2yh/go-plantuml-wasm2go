@@ -14,7 +14,7 @@ svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 
 ## 生成
 
-エンジン（約 12MB）は Git に入れていません。最初に生成が必要です。
+エンジンの生成コード（約 23MB）は Git に入れていません。最初に生成が必要です。
 
 ```sh
 pip install ziglang
@@ -30,27 +30,27 @@ go test .
 1. `plantuml.js` を QuickJS のバイトコードにして埋め込む（実行時の構文解析に約 10 秒かかるため）
 2. QuickJS を wasm にし、wasm2go で Go に変換する
 3. `shim.js` が、エンジンの使う範囲の DOM と文字計測を代替する
+4. `viz-global.js` に入っている Graphviz の wasm も Go に変換し、DOT から SVG への変換だけを引き受ける
 
 文字幅は Arial / Helvetica 相当の表から求め、SVG の `textLength` にも書きます。表示側の書体が違っても枠に収まります。
 
 ## 公式出力との比較
 
-シーケンス、クラス、大きな ER、状態、アクティビティ、日本語入りの 6 図で、Chrome 上の公式エンジン（Graphviz なし、書体は Liberation）と要素の構成が一致しました。
+シーケンス、クラス、大きな ER、状態、アクティビティ、コンポーネント、日本語入りの 7 図で、Chrome 上の公式エンジン（Graphviz あり、書体は Liberation）と要素の構成が一致しました。
 
 - 横幅は、文字幅を丸めない 2 倍解像度の Chrome と一致
-- 高さは、等倍の Chrome と一致
+- 高さは、2 倍解像度の Chrome より 0〜2.5% 大きい（文字の高さを等倍の Chrome と同じ整数 px に丸めるため）
 
 ## 制限
 
-- Graphviz（viz-global.js）を使わないため、クラス図・ER 図・状態図の配置は、Graphviz を使うブラウザ版と異なる。
 - 1 つの `Renderer` は 1 図ずつ処理する。実行中の描画は中断できない。
 
 ## 性能（linux/amd64、2 回目以降）
 
 | 図 | 時間 |
 |---|---:|
-| seq.puml | 95ms |
-| class.puml | 130ms |
-| large-er.puml（699 行） | 4.6 秒 |
+| seq.puml | 96ms |
+| class.puml | 104ms |
+| large-er.puml（699 行） | 5.2 秒 |
 
-起動は約 80ms、エンジンのメモリは 65〜80MiB。
+起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 14.5MB。

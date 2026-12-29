@@ -1,5 +1,5 @@
 #!/bin/sh
-# internal/engine を生成する。
+# internal/engine（QuickJS と plantuml.js）と internal/graphviz/viz（Graphviz）を生成する。
 # 必要: go, gcc, git, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
 set -eu
 cd "$(dirname "$0")"
@@ -44,3 +44,8 @@ $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
 # 既定のアセンブリ出力は QuickJS のジャンプテーブルで失敗するため -pure を使う
 wasm2go -pure -i "$W/engine.wasm" -o "$OUT/engine.go" -pkg engine \
   -import github.com/rin2yh/plantuml-go/render/internal/engine
+
+go run ./vizwasm < "$W/core-$PLANTUML_VERSION/viz-global.js" > "$W/viz.wasm"
+mkdir -p ../graphviz/viz
+wasm2go -pure -i "$W/viz.wasm" -o ../graphviz/viz/viz.go -pkg viz \
+  -import github.com/rin2yh/plantuml-go/render/internal/graphviz/viz
