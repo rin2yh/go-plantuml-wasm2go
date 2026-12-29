@@ -32,7 +32,7 @@ go test .
 1. `plantuml.js` を QuickJS のバイトコードにして埋め込む（実行時の構文解析に約 10 秒かかるため）
 2. QuickJS を wasm にし、wasm2go で Go に変換する
 3. `shim.js` が、エンジンの使う範囲の DOM と文字計測を代替する
-4. `optimize.mjs` が、`java.lang.String` の検索系メソッドを JS の組み込みに置き換える（大きな図で約 4 割短縮）
+4. `optimize.mjs` が、文字や配列を 1 要素ずつ処理する関数を JS の組み込みに置き換え、`inline.mjs` が小さな関数を呼び出し元に展開する
 5. `viz-global.js` に入っている Graphviz の wasm も Go に変換し、DOT から SVG への変換だけを引き受ける
 
 文字幅は Arial / Helvetica 相当の表から求め、SVG の `textLength` にも書きます。表示側の書体が違っても枠に収まります。
@@ -61,13 +61,17 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 
 | 図 | 時間 |
 |---|---:|
-| seq.puml | 95ms |
-| class.puml | 98ms |
-| large-er.puml（699 行） | 3.3 秒 |
+| seq.puml | 85ms |
+| class.puml | 83ms |
+| large-er.puml（699 行） | 2.7 秒 |
 
-起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 15.4MB。
+起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 15.5MB。
 
-大きな図の残りの時間は、多数の小さな JS 関数に分散している。QuickJS の `-O3` と Go の PGO は、効果が計測の揺れの範囲だった。
+大きな図の時間のうち、Graphviz は約 1%（30〜50ms）で、残りは QuickJS が使う。
+
+- 効果があったもの: 文字や配列のループを JS の組み込みに置き換える、小さな関数を展開する、`let` を `var` にする。合わせて、関数の呼び出しは 1 描画あたり約 1800 万回から約 1000 万回に、実行する命令は約 3 分の 2 に減り、時間は約 2 割短くなった。
+- 効果が計測の揺れの範囲だったもの: QuickJS の `-O3`、Go の PGO。
+- 残りの時間は、多数の小さな JS 関数に分散している。同じ処理を C のままの QuickJS で動かしても約 2.2 秒かかるため、Go への変換を改善して縮められるのは最大でも 2 割ほど。これより大きく縮めるには、JS を 1 命令ずつ解釈する方式そのものを変える必要がある。
 
 ## 実験
 

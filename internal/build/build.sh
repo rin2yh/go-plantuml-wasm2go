@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 
 PLANTUML_VERSION=1.2026.10
+ACORN_VERSION=8.15.0
 QUICKJS_COMMIT=f7a7f0748a4a9fa05e6efc3a2c9e5c6eaefaba7a
 ZIG=${ZIG:-python3 -m ziglang}
 OUT=../engine
@@ -19,6 +20,11 @@ fi
 if [ ! -d "$W/core-$PLANTUML_VERSION" ]; then
   (cd "$W" && npm pack --silent "@plantuml/core@$PLANTUML_VERSION" >/dev/null &&
     tar xzf "plantuml-core-$PLANTUML_VERSION.tgz" && mv package "core-$PLANTUML_VERSION")
+fi
+if [ ! -d "$W/acorn" ]; then
+  mkdir "$W/acorn"
+  (cd "$W" && npm pack --silent "acorn@$ACORN_VERSION" >/dev/null &&
+    tar xzf "acorn-$ACORN_VERSION.tgz" -C acorn --strip-components=1)
 fi
 ENGINE="$W/core-$PLANTUML_VERSION/plantuml.js"
 
