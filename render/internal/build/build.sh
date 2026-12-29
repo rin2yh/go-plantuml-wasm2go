@@ -39,6 +39,11 @@ gcc -O2 -D_GNU_SOURCE -DCOMPILER -I"$W/quickjs" host.c $SRC -lm -lpthread -o "$W
 "$W/compile" < "$W/bundle.js" > "$W/plantuml.bc"
 gzip -9 -n < "$W/plantuml.bc" > "$OUT/plantuml.bc.gz"
 
+mkdir -p "$OUT/resources"
+for f in themes emoji openiconic; do
+  gzip -9 -n < "$W/core-$PLANTUML_VERSION/$f.js" > "$OUT/resources/$f.js.gz"
+done
+
 $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
   -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS \
   -lwasi-emulated-signal -lwasi-emulated-process-clocks \
