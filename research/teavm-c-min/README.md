@@ -12,7 +12,7 @@ pumlv に入れられる大きさになるかを調べるために作りまし�
 
 ## 結果（2026-12-29、linux/amd64、PlantUML fea90fc）
 
-| | `render` の `puml2svg` | teavm-c | teavm-c-min |
+| | ルートの `puml2svg` | teavm-c | teavm-c-min |
 |---|---:|---:|---:|
 | バイナリ | 15.4MB | 83.9MB | 41.7MB |
 | Go の生成コード | 約 24MB | 約 140MB | 約 74MB |
@@ -20,7 +20,7 @@ pumlv に入れられる大きさになるかを調べるために作りまし�
 | class.puml | 98ms | 約 67ms | 約 53ms |
 | large-er.puml（699 行） | 3.3 秒 | 約 0.2 秒 | 約 0.22 秒 |
 
-`render` は 2 回目以降、ほかの 2 つは毎回起動した時間です。絵文字も外すと 38.7MB でした。
+ルートの `puml2svg` の時間は 2 回目以降、ほかの 2 つは毎回起動した時間です。絵文字も外すと 38.7MB でした。
 
 本体の回帰テストの期待値との照合（`python3 build/vega.py work/plantuml ./plantuml-svg`）:
 

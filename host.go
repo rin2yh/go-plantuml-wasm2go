@@ -1,4 +1,4 @@
-package render
+package puml
 
 import (
 	"bytes"
@@ -7,8 +7,8 @@ import (
 	"image"
 	"image/png"
 
-	"github.com/rin2yh/plantuml-go/render/internal/engine"
-	"github.com/rin2yh/plantuml-go/render/internal/graphviz"
+	"github.com/rin2yh/plantuml-go/internal/engine"
+	"github.com/rin2yh/plantuml-go/internal/graphviz"
 )
 
 // host gives the engine access to Graphviz, which starts on first use:

@@ -27,13 +27,13 @@ JDK 17 以上、`gcc`、`git`、`python3` も必要です。2 コアの環境で
 
 不合格の 1 件は、本体側で `allow-failure` が付いている。
 
-| 図 | `render`（QuickJS、2 回目以降） | この方式（毎回起動） |
+| 図 | ルートのライブラリ（QuickJS、2 回目以降） | この方式（毎回起動） |
 |---|---:|---:|
 | seq.puml | 95ms | 約 55ms |
 | class.puml | 98ms | 約 67ms |
 | large-er.puml（699 行） | 3.3 秒 | 約 0.2 秒 |
 
-| | `render` の `puml2svg` | この方式 |
+| | ルートの `puml2svg` | この方式 |
 |---|---:|---:|
 | バイナリ | 15.4MB | 83.9MB |
 | Go の生成コード | 約 24MB | 約 140MB |

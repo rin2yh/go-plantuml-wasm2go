@@ -1,7 +1,7 @@
-// Package render renders PlantUML source to SVG by running the official
+// Package puml renders PlantUML source to SVG by running the official
 // plantuml.js in a QuickJS engine that has been translated to Go.
 // It uses neither cgo nor a WebAssembly runtime.
-package render
+package puml
 
 //go:generate ./internal/build/build.sh
 
@@ -13,7 +13,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/rin2yh/plantuml-go/render/internal/engine"
+	"github.com/rin2yh/plantuml-go/internal/engine"
 )
 
 // maxMemory is the address space reserved for one engine. Pages are only
@@ -21,7 +21,7 @@ import (
 const maxMemory = 1 << 30
 
 // ErrClosed is returned by Render after Close.
-var ErrClosed = errors.New("render: renderer is closed")
+var ErrClosed = errors.New("puml: renderer is closed")
 
 // Renderer holds one PlantUML engine. It is safe for concurrent use, but
 // renders one diagram at a time.
@@ -73,7 +73,7 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 		case 0:
 			return nil
 		case 1:
-			return fmt.Errorf("render: %s", svg)
+			return fmt.Errorf("puml: %s", svg)
 		default:
 			return &crashError{string(svg)}
 		}
@@ -112,11 +112,11 @@ var bytecode = sync.OnceValues(func() ([]byte, error) {
 func gunzip(b []byte) ([]byte, error) {
 	z, err := gzip.NewReader(bytes.NewReader(b))
 	if err != nil {
-		return nil, fmt.Errorf("render: read embedded file: %w", err)
+		return nil, fmt.Errorf("puml: read embedded file: %w", err)
 	}
 	out, err := io.ReadAll(z)
 	if err != nil {
-		return nil, fmt.Errorf("render: read embedded file: %w", err)
+		return nil, fmt.Errorf("puml: read embedded file: %w", err)
 	}
 	return out, nil
 }
@@ -137,7 +137,7 @@ func start(h *host) (*engine.Module, error) {
 		status := mod.PuInit(ptr, int32(len(code)))
 		mod.PuFree(ptr)
 		if status != 0 {
-			return fmt.Errorf("render: start engine: %s", output(mod))
+			return fmt.Errorf("puml: start engine: %s", output(mod))
 		}
 		return nil
 	})
@@ -154,7 +154,7 @@ func start(h *host) (*engine.Module, error) {
 func write(mod *engine.Module, b []byte) (int32, error) {
 	ptr := mod.PuAlloc(int32(len(b) + 1))
 	if ptr == 0 {
-		return 0, errors.New("render: engine is out of memory")
+		return 0, errors.New("puml: engine is out of memory")
 	}
 	n := copy(mod.Memory()[uint32(ptr):], b)
 	mod.Memory()[int(uint32(ptr))+n] = 0
@@ -169,7 +169,7 @@ func output(mod *engine.Module) []byte {
 
 type crashError struct{ cause any }
 
-func (e *crashError) Error() string { return fmt.Sprintf("render: engine crashed: %v", e.cause) }
+func (e *crashError) Error() string { return fmt.Sprintf("puml: engine crashed: %v", e.cause) }
 
 // guard turns a trap of the engine, which panics, into a *crashError.
 func guard(f func() error) (err error) {
