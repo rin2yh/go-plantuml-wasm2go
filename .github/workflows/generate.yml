@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   # A scheduled run goes on only for a new version that has no pull request yet,
-  # open or rejected. A manual run always goes on.
+  # open or rejected. Pull requests from forks do not count. A manual run always
+  # goes on.
   check:
     name: Check the version
     runs-on: ubuntu-24.04
@@ -46,7 +47,8 @@ jobs:
               echo "PlantUML $version is already in use." | tee -a "$GITHUB_STEP_SUMMARY"
               generate=false
             else
-              heads=$(gh pr list --state all --limit 1000 --json headRefName --jq '.[].headRefName')
+              heads=$(gh pr list --state all --limit 1000 --json headRefName,isCrossRepository \
+                --jq '.[] | select(.isCrossRepository | not) | .headRefName')
               if grep -qF "generate/$version-" <<<"$heads"; then
                 echo "PlantUML $version already has a pull request." | tee -a "$GITHUB_STEP_SUMMARY"
                 generate=false
