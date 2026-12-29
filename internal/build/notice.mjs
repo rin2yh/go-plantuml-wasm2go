@@ -58,7 +58,7 @@ const LINE = '-'.repeat(80) + '\n';
 const sections = read(noticePath).split(RULE);
 
 // name で始まる節の見出しの版と、ライセンス文を差し替える
-function update(name, version, license) {
+function update(name, license, version) {
   const found = sections.flatMap((s, i) => (s.split('\n')[0].replace(/ \d[\d.]*$/, '') === name ? [i] : []));
   if (found.length !== 1) throw new Error(`NOTICE: expected one section for ${name}, got ${found.length}`);
   const [i] = found;
@@ -74,9 +74,9 @@ function update(name, version, license) {
   sections[i] = `${head}\n${license}\n\n`;
 }
 
-update('PlantUML', plantuml, read(`${core}/LICENSE`));
-update('quickjs-ng', '', read(`${quickjs}/LICENSE`));
-update('Viz.js', viz, download(`${vizRepo}/LICENSE`));
-update('Graphviz', graphviz, download(`https://gitlab.com/graphviz/graphviz/-/raw/${graphviz}/LICENSE`));
-update('Expat', '', download(`https://raw.githubusercontent.com/libexpat/libexpat/R_${expat.replaceAll('.', '_')}/COPYING`));
+update('PlantUML', read(`${core}/LICENSE`), plantuml);
+update('quickjs-ng', read(`${quickjs}/LICENSE`));
+update('Viz.js', download(`${vizRepo}/LICENSE`), viz);
+update('Graphviz', download(`https://gitlab.com/graphviz/graphviz/-/raw/${graphviz}/LICENSE`), graphviz);
+update('Expat', download(`https://raw.githubusercontent.com/libexpat/libexpat/R_${expat.replaceAll('.', '_')}/COPYING`));
 writeFileSync(noticePath, sections.join(RULE));

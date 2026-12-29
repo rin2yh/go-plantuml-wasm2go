@@ -20,7 +20,6 @@ svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 
 ```sh
 pip install ziglang==0.17.1
-go install github.com/goccy/wasm2go/cmd/wasm2go@72c98d6
 go generate .
 go test .
 ```
