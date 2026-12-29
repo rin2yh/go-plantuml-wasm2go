@@ -1,7 +1,5 @@
 # go generate の生成物
 /internal/engine/** linguist-generated -diff
-/internal/engine/bytecode.go -linguist-generated diff
-/internal/graphviz/viz/** linguist-generated -diff
 
 # Windows でも改行を変えない
 *.puml text eol=lf

@@ -27,7 +27,7 @@ jobs:
 
       - name: gofmt
         run: |
-          files=$(gofmt -l internal/engine/bytecode.go $(git ls-files '*.go' ':!internal/engine' ':!internal/graphviz/viz'))
+          files=$(gofmt -l $(git ls-files '*.go' ':!internal/engine'))
           echo "$files"
           test -z "$files"
 

@@ -35,7 +35,7 @@ go.work.sum
 # .vscode/
 
 ### plantuml-go ###
-# go generate の作業フォルダー。生成物の internal/engine と internal/graphviz/viz はコミットする
+# go generate の作業フォルダー。生成物の internal/engine はコミットする
 /internal/build/work/
 
 # research/quickjs: build.sh の生成物

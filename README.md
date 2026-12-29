@@ -1,6 +1,6 @@
 # plantuml-go
 
-公式の `plantuml.js` を Go だけで動かし、PlantUML を SVG にするライブラリです。
+PlantUML 本体（Java）を Go に変換し、図を SVG にするライブラリです。
 cgo と wasm ランタイムは使いません。PlantUML 公式のプロジェクトではありません。
 
 ```go
@@ -14,9 +14,68 @@ defer r.Close()
 svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 ```
 
+手元のファイルを `!include` などで読む図には、読める範囲と、相対パスの基準になるフォルダーを渡します。渡さなければ、ファイルは読めません。
+
+```go
+// 図からは docs の中だけが見える。相対パスは docs/diagrams が基準
+r, err := puml.New(puml.WithFiles("docs", "diagrams"))
+```
+
+## 仕組み
+
+PlantUML 本体に含まれる、C に変換するための実験的な仕組みを使っています。
+
+```
+PlantUML（Java） --TeaVM--> C --zig cc--> wasm --wasm2go--> Go
+```
+
+`internal/build/build.sh` が、公式の MIT 版のソースをそのまま変換します。文法の解釈、配置、文字の計測、ファイルの読み込みは、すべて本体の処理です。自作しているのは、標準入力の図を SVG にして標準出力に書く入口（`RenderSvg.java`）と、それを呼ぶ Go のコードです。描画のたびに新しいエンジンを動かすため、前の図の影響を受けず、並行して描けます。
+
+## 本体のテストとの照合
+
+PlantUML 本体の回帰テスト（`src/test/resources/vega`）を描き、本体が持つ期待値と比べた結果です。
+
+| 結果 | 件数 | |
+|---|---:|---|
+| 一致 | 1,460 | |
+| 差あり | 124 | 未同梱の標準ライブラリ 105、図の中の図 15、`\text{}` の中のギリシャ文字 3、数独 1 |
+| 期待値なし | 1 | |
+| 照合外 | 429 | エラーになることを期待する図、SVG 以外の出力、期待値の指定がない図 |
+
+照合の方法:
+
+```sh
+go build -o vega ./internal/build/vega
+python3 internal/build/vega.py internal/build/work/plantuml ./vega
+```
+
+## 制限
+
+- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。専用のフォントが GPL のため、公式の MIT 版と同じく含めていない。`\alpha` などは専用の字形で描く。
+- 標準ライブラリは C4 だけを同梱している。ほかはライセンスの確認が済んでいない。
+- 図の中の図（`{{ }}`）と数独は描けない。本体の MIT 版に含まれていない。
+- URL の `!include` は使えない。
+- テーマ `sunlust` は GPL 3+ のため同梱していない。
+- クラス図などの配置は、Graphviz ではなく本体内蔵の Smetana で決まる。
+- もとにした PlantUML は開発版（1.2026.11beta1、fea90fc）。C への変換が整ったのが 1.2026.10 より後のため。
+- 非常に大きな図は、エンジンのメモリ（Java のヒープ 64MB）を使い切り、エラーになる。シーケンス図では、3,000 メッセージは描けて、5,000 メッセージはエラーになった。
+- 実行中の描画は中断できない。
+
+## 性能（linux/amd64）
+
+4 コアの環境で、1 枚を描く時間と、`puml2svg` の最大メモリです。
+
+| 図 | 時間 | メモリ |
+|---|---:|---:|
+| シーケンス図（`seq.puml`） | 約 0.05 秒 | 67MB |
+| クラス図（`class.puml`） | 約 0.06 秒 | 74MB |
+| 699 行の ER 図（`large-er.puml`） | 約 0.23 秒 | 109MB |
+
+`puml2svg` のバイナリは約 52MB（`-trimpath -ldflags="-s -w"`）。生成コードは約 88MB で、最初のビルドに 1〜2 分かかります。
+
 ## 生成
 
-エンジンの生成コード（約 23MB）はコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
+エンジンの生成コードはコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
 
 ```sh
 pip install ziglang==0.17.1
@@ -25,59 +84,19 @@ go generate .
 go test .
 ```
 
-`gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`NOTICE` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
-
-## 仕組み
-
-1. `plantuml.js` を QuickJS のバイトコードにして埋め込む（実行時の構文解析に約 10 秒かかるため）
-2. QuickJS を wasm にし、wasm2go で Go に変換する
-3. `shim.js` が、エンジンの使う範囲の DOM と文字計測を代替する
-4. `optimize.mjs` が、`java.lang.String` の検索系メソッドを JS の組み込みに置き換える（大きな図で約 4 割短縮）
-5. `viz-global.js` に入っている Graphviz の wasm も Go に変換し、DOT から SVG への変換だけを引き受ける
-
-文字幅は Arial / Helvetica 相当の表から求め、SVG の `textLength` にも書きます。表示側の書体が違っても枠に収まります。
-
-## 公式出力との比較
-
-PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、928 件）を、Chrome 上の公式エンジンとこのライブラリの両方で描画し、SVG を比べた。文字の計測関数は両者で揃えた。
-
-| 結果 | 件数 |
-|---|---:|
-| 完全に一致 | 923 |
-| スプライトの画素の色だけが最大 1/255 異なる | 1 |
-| 公式エンジンも同じエラーになる | 4 |
-
-比べたのは同じ版の公式エンジンの出力で、本体のテストが持つ期待値（JVM 用の専用形式）ではない。
-
-文字の計測は、Liberation フォントの Chrome と 7 図で比べた。横幅は 2 倍解像度の Chrome と一致し、高さは 0〜2.5% 大きい。
-
-## 制限
-
-- 標準ライブラリ（`!include <C4/C4_Context>` など）とファイルの `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
-- テーマ `sunlust` は GPL 3+ のため同梱していない。
-- 1 つの `Renderer` は 1 図ずつ処理する。実行中の描画は中断できない。
-
-## 性能（linux/amd64、2 回目以降）
-
-| 図 | 時間 |
-|---|---:|
-| seq.puml | 95ms |
-| class.puml | 98ms |
-| large-er.puml（699 行） | 3.3 秒 |
-
-起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 15.4MB。
-
-大きな図の残りの時間は、多数の小さな JS 関数に分散している。QuickJS の `-O3` と Go の PGO は、効果が計測の揺れの範囲だった。
+JDK 17 以上、`gcc`、`git`、`python3` も使います。4 コアの環境で約 4 分かかります。同梱物の版を変えたら、`NOTICE` も更新します。
 
 ## 実験
 
 `research/` には、方式を選ぶために試したものを残しています。ライブラリからは使いません。
 
-- `research/quickjs/`: QuickJS + wasm2go。このライブラリの元になった試作
-- `research/teavm-c/`: Java を C 経由で変換
-- `research/teavm-c-min/`: 同じ方式で、MIT 版から SVG 出力だけを変換
+- `research/teavm-c/`: 今の方式の元になった試作。GPL 版の全機能を変換
+- `research/teavm-c-min/`: MIT 版から数式や PNG を外し、SVG 出力だけを変換
+- `research/quickjs/`: 公式の `plantuml.js` を、Go に変換した QuickJS で動かす。以前の方式
 - `research/wasmgc/`: 公式 `plantuml.wasm` の直接変換
+
+文書の中の「ルートの `puml2svg`」は、QuickJS を使っていた以前の版を指します。
 
 ## ライセンス
 
-MIT License です。生成コードには PlantUML（MIT）、Graphviz（EPL 1.0）、QuickJS（MIT）などが含まれ、それぞれのライセンスに従います。一覧と全文は [NOTICE](NOTICE) にあります。このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
+MIT License です。生成コードには PlantUML（MIT）、Graphviz を Java に移した Smetana（EPL 1.0）、TeaVM（Apache 2.0）などが含まれ、それぞれのライセンスに従います。一覧と全文は [NOTICE](NOTICE) にあります。このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
