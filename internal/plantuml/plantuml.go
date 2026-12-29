@@ -34,6 +34,8 @@ type Files struct {
 // Run runs the main function of internal/build/RenderSvg.java and returns the
 // SVG of the first diagram in source. It is safe for concurrent use.
 func Run(source string, files Files, args ...string) (svg []byte, err error) {
+	// Editors on Windows save a byte order mark, which PlantUML takes for text.
+	source = strings.TrimPrefix(source, "\ufeff")
 	var stdout, stderr bytes.Buffer
 	cfg := base.WASIConfig{
 		Args:   append([]string{"plantuml"}, args...),
