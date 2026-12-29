@@ -1,0 +1,46 @@
+#!/bin/sh
+# internal/engine を生成する。
+# 必要: go, gcc, git, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+set -eu
+cd "$(dirname "$0")"
+
+PLANTUML_VERSION=1.2026.10
+QUICKJS_COMMIT=f7a7f0748a4a9fa05e6efc3a2c9e5c6eaefaba7a
+ZIG=${ZIG:-python3 -m ziglang}
+OUT=../engine
+W=work
+
+mkdir -p "$W"
+if [ ! -d "$W/quickjs" ]; then
+  git init -q "$W/quickjs"
+  git -C "$W/quickjs" fetch -q --depth 1 https://github.com/quickjs-ng/quickjs "$QUICKJS_COMMIT"
+  git -C "$W/quickjs" checkout -q FETCH_HEAD
+fi
+if [ ! -d "$W/core-$PLANTUML_VERSION" ]; then
+  (cd "$W" && npm pack --silent "@plantuml/core@$PLANTUML_VERSION" >/dev/null &&
+    tar xzf "plantuml-core-$PLANTUML_VERSION.tgz" && mv package "core-$PLANTUML_VERSION")
+fi
+ENGINE="$W/core-$PLANTUML_VERSION/plantuml.js"
+
+# 末尾の export 文から renderToString の短縮名を取り出す
+FN=$(tail -c 300 "$ENGINE" | sed -n 's/.*[{,]\([A-Za-z0-9_$]*\) as renderToString.*/\1/p')
+[ -n "$FN" ] || { echo "renderToString export not found" >&2; exit 1; }
+{
+  cat metrics.js shim.js
+  echo '(()=>{'
+  sed 's/^export{[^}]*};*[[:space:]]*$//' "$ENGINE"
+  echo "globalThis.__renderToString=$FN;})();"
+} > "$W/bundle.js"
+
+SRC="$W/quickjs/quickjs.c $W/quickjs/libregexp.c $W/quickjs/libunicode.c $W/quickjs/dtoa.c"
+gcc -O2 -D_GNU_SOURCE -DCOMPILER -I"$W/quickjs" host.c $SRC -lm -lpthread -o "$W/compile"
+"$W/compile" < "$W/bundle.js" | gzip -9 -n > "$OUT/plantuml.bc.gz"
+
+$ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
+  -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS \
+  -lwasi-emulated-signal -lwasi-emulated-process-clocks \
+  -Wl,-z,stack-size=16777216 -s \
+  -I"$W/quickjs" host.c $SRC -o "$W/engine.wasm"
+# 既定のアセンブリ出力は QuickJS のジャンプテーブルで失敗するため -pure を使う
+wasm2go -pure -i "$W/engine.wasm" -o "$OUT/engine.go" -pkg engine \
+  -import github.com/rin2yh/plantuml-go/render/internal/engine

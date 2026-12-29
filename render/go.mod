@@ -1,3 +1,3 @@
 module github.com/rin2yh/plantuml-go/render
 
-go 1.27.5
+go 1.26.0
