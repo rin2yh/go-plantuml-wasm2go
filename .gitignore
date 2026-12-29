@@ -46,3 +46,8 @@ go.work.sum
 /research/quickjs/q/
 /research/quickjs/all.js.gz
 /research/quickjs/app
+
+# research/teavm-c: build.sh の生成物
+/research/teavm-c/work/
+/research/teavm-c/engine/
+/research/teavm-c/plantuml
