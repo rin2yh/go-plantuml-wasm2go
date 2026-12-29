@@ -10,6 +10,12 @@ ZIG=${ZIG:-python3 -m ziglang}
 OUT=../engine
 W=work
 
+# gzip の実装によって圧縮結果が変わるため、中身が同じなら既存のファイルを残す
+pack() {
+  if [ -f "$2" ] && gzip -dc "$2" | cmp -s - "$1"; then return; fi
+  gzip -9 -n < "$1" > "$2"
+}
+
 mkdir -p "$W"
 if [ ! -d "$W/quickjs" ]; then
   git init -q "$W/quickjs"
@@ -37,7 +43,7 @@ node optimize.mjs < "$ENGINE" > "$W/plantuml.js"
 SRC="$W/quickjs/quickjs.c $W/quickjs/libregexp.c $W/quickjs/libunicode.c $W/quickjs/dtoa.c"
 gcc -O2 -D_GNU_SOURCE -DCOMPILER -I"$W/quickjs" host.c $SRC -lm -lpthread -o "$W/compile"
 "$W/compile" < "$W/bundle.js" > "$W/plantuml.bc"
-gzip -9 -n < "$W/plantuml.bc" > "$OUT/plantuml.bc.gz"
+pack "$W/plantuml.bc" "$OUT/plantuml.bc.gz"
 
 # テーマ sunlust は GPL 3+ なので同梱しない。1 テーマが 1 行に入っている
 THEMES="$W/core-$PLANTUML_VERSION/themes.js"
@@ -51,7 +57,7 @@ cp "$W/core-$PLANTUML_VERSION/emoji.js" "$W/core-$PLANTUML_VERSION/openiconic.js
 
 mkdir -p "$OUT/resources"
 for f in themes emoji openiconic; do
-  gzip -9 -n < "$W/$f.js" > "$OUT/resources/$f.js.gz"
+  pack "$W/$f.js" "$OUT/resources/$f.js.gz"
 done
 
 $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \

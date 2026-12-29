@@ -27,6 +27,8 @@ go test .
 
 `gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`NOTICE` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
 
+GitHub Actions の `Generate` を手動で実行すると、同じ手順で生成し、差分があれば PR を作ります。PlantUML の版も指定できます。リポジトリの設定で、Actions による PR の作成を許可しておきます。
+
 ## 仕組み
 
 1. `plantuml.js` を QuickJS のバイトコードにして埋め込む（実行時の構文解析に約 10 秒かかるため）
