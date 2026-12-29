@@ -1,7 +1,11 @@
 package render
 
 import (
+	"bytes"
+	"encoding/base64"
 	"errors"
+	"image"
+	"image/png"
 
 	"github.com/rin2yh/plantuml-go/render/internal/engine"
 	"github.com/rin2yh/plantuml-go/render/internal/graphviz"
@@ -22,6 +26,43 @@ func (h *host) Graphviz(mod *engine.Module, dot, size int32) int32 {
 		res = append([]byte{1}, err.Error()...)
 	}
 	ptr, err := write(mod, res)
+	if err != nil {
+		return 0
+	}
+	return ptr
+}
+
+// Resource is called by the engine to load a script of plantuml.js. It returns
+// memory of the engine that holds the NUL-terminated script, or 0 if there is
+// no such script. The engine frees it.
+func (h *host) Resource(mod *engine.Module, name, size int32) int32 {
+	file := string(mod.Memory()[uint32(name):][:uint32(size)])
+	z, err := engine.Resources.ReadFile("resources/" + file + ".gz")
+	if err != nil {
+		return 0
+	}
+	src, err := gunzip(z)
+	if err != nil {
+		return 0
+	}
+	ptr, err := write(mod, src)
+	if err != nil {
+		return 0
+	}
+	return ptr
+}
+
+// Png is called by the engine with the RGBA pixels of a sprite. It returns
+// memory of the engine that holds a NUL-terminated data URL, or 0 on failure.
+// The engine frees it.
+func (h *host) Png(mod *engine.Module, rgba, width, height int32) int32 {
+	img := image.NewNRGBA(image.Rect(0, 0, int(width), int(height)))
+	copy(img.Pix, mod.Memory()[uint32(rgba):])
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return 0
+	}
+	ptr, err := write(mod, []byte("data:image/png;base64,"+base64.StdEncoding.EncodeToString(buf.Bytes())))
 	if err != nil {
 		return 0
 	}

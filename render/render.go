@@ -69,10 +69,14 @@ func (r *Renderer) Render(source string) ([]byte, error) {
 		status := r.mod.PuRender(src, int32(len(source)))
 		r.mod.PuFree(src)
 		svg = output(r.mod)
-		if status != 0 {
+		switch status {
+		case 0:
+			return nil
+		case 1:
 			return fmt.Errorf("render: %s", svg)
+		default:
+			return &crashError{string(svg)}
 		}
-		return nil
 	})
 	if crash := (*crashError)(nil); errors.As(err, &crash) {
 		// The engine stopped halfway, so its memory cannot be trusted.
@@ -102,16 +106,20 @@ func (r *Renderer) release() {
 }
 
 var bytecode = sync.OnceValues(func() ([]byte, error) {
-	z, err := gzip.NewReader(bytes.NewReader(engine.Bytecode))
-	if err != nil {
-		return nil, fmt.Errorf("render: read bytecode: %w", err)
-	}
-	b, err := io.ReadAll(z)
-	if err != nil {
-		return nil, fmt.Errorf("render: read bytecode: %w", err)
-	}
-	return b, nil
+	return gunzip(engine.Bytecode)
 })
+
+func gunzip(b []byte) ([]byte, error) {
+	z, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, fmt.Errorf("render: read embedded file: %w", err)
+	}
+	out, err := io.ReadAll(z)
+	if err != nil {
+		return nil, fmt.Errorf("render: read embedded file: %w", err)
+	}
+	return out, nil
+}
 
 func start(h *host) (*engine.Module, error) {
 	code, err := bytecode()

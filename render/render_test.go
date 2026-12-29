@@ -59,6 +59,11 @@ func TestRender(t *testing.T) {
 		"activity":     {"@startuml\nstart\n:Work;\nstop\n@enduml", []string{"Work"}},
 		"component":    {"@startuml\n[Web] --> [API]\n@enduml", []string{"Web", "API"}},
 		"mindmap":      {"@startmindmap\n* Root\n** Child\n@endmindmap", []string{"Root", "Child"}},
+		"theme":        {"@startuml\n!theme amiga\nA -> B\n@enduml", []string{"#0B58A8"}},
+		"unknown lib":  {"@startuml\n!include <nosuchlib/x>\nA -> B\n@enduml", nil},
+		"emoji":        {"@startuml\nA -> B : <:1f600:>\n@enduml", []string{"#FFCC4D"}},
+		"link":         {"@startuml\nclass A [[http://example.com]]\n@enduml", []string{`xmlns:xlink="http://www.w3.org/1999/xlink"`}},
+		"sprite":       {"@startuml\nsprite $dot [4x4/16] {\n0FF0\nFFFF\nFFFF\n0FF0\n}\nA -> B : <$dot>\n@enduml", []string{"data:image/png;base64,iVBOR"}},
 		"syntax error": {"@startuml\n!!broken!!\n@enduml", []string{"Syntax Error"}},
 	}
 	for name, tt := range tests {
@@ -91,6 +96,35 @@ func TestRenderUsesGraphviz(t *testing.T) {
 		}
 		if !strings.Contains(string(svg[:200]), size) {
 			t.Errorf("%s: want %s in %s", name, size, svg[:200])
+		}
+	}
+}
+
+// A diagram that fails, or that waits for a script, must not affect the next one.
+func TestRenderAfterOtherDiagrams(t *testing.T) {
+	r := newRenderer(t)
+	const plain = "@startuml\nA -> B\n@enduml"
+	want, err := r.Render(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Render("@startpacket\n0-0: a\n8-4: b\n@endpacket"); err == nil {
+		t.Log("the packet diagram did not fail")
+	}
+	for _, source := range []string{
+		"@startuml\n!theme amiga\nA -> B\n@enduml",
+		"@startuml\n!theme nosuchtheme\nA -> B\n@enduml",
+		"@startuml\n!include <nosuchlib/x>\n@enduml",
+	} {
+		if _, err := r.Render(source); err != nil {
+			t.Errorf("%q: %v", source, err)
+		}
+		got, err := r.Render(plain)
+		if err != nil {
+			t.Fatalf("after %q: %v", source, err)
+		}
+		if string(got) != string(want) {
+			t.Errorf("after %q: the plain diagram changed", source)
 		}
 	}
 }

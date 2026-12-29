@@ -1,8 +1,13 @@
 // plantuml.js が使う範囲だけの DOM 代替。
 globalThis.window = globalThis;
-const queue = [];
-globalThis.setTimeout = (f, _ms, ...args) => queue.push(() => f(...args));
-globalThis.clearTimeout = () => {};
+const timers = new Map(); // 時計は使わず、予定の早い順に待たずに動かす
+let lastTimer = 0;
+let now = 0;
+globalThis.setTimeout = (f, ms = 0, ...args) => {
+  timers.set(++lastTimer, { at: now + ms, run: () => f(...args) });
+  return lastTimer;
+};
+globalThis.clearTimeout = (id) => { timers.delete(id); };
 globalThis.console ??= { log() {}, info() {}, warn() {}, error() {} };
 
 // 文字の計測。寸法は Arial / Helvetica 相当で、表にない全角文字は 1em とする。
@@ -64,7 +69,11 @@ class Element {
   getAttribute(k) { return this.attrs.get(k) ?? null; }
   hasAttribute(k) { return this.attrs.has(k); }
   setAttribute(k, v) { this.attrs.set(k, String(v)); }
-  setAttributeNS(_ns, k, v) { this.setAttribute(k, v); }
+  setAttributeNS(ns, k, v) {
+    const [prefix, local] = k.split(':');
+    if (local && prefix !== 'xmlns' && prefix !== 'xml') this.setAttribute(`xmlns:${prefix}`, ns);
+    this.setAttribute(k, v);
+  }
   removeAttribute(k) { this.attrs.delete(k); }
   get textContent() { return this.childNodes.map((c) => c.textContent).join(''); }
   set textContent(s) { this.childNodes = s === '' ? [] : [new Text(s)]; }
@@ -76,10 +85,13 @@ class Element {
     const m = this.measure();
     return { x: 0, y: -m.ascent, width: m.width, height: m.ascent + m.descent };
   }
-  // <canvas> の 2D コンテキスト。font は「太さ サイズpx 書体」の形で渡される。
+  // <canvas>。使われるのは、文字の計測と、スプライトの画素を PNG にする処理だけ。
+  // font は「太さ サイズpx 書体」の形で渡される。
   getContext() {
     return {
       font: '',
+      createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: (image) => { this.image = image; },
       measureText(s) {
         const [, style, size, family] = /^(.*?)([\d.]+)px\s*(.*)$/.exec(this.font);
         const m = measure(s, family, +size, isBold(style.trim()));
@@ -88,6 +100,7 @@ class Element {
       },
     };
   }
+  toDataURL() { return __png(this.image.data.buffer, this.image.width, this.image.height); }
   get outerHTML() {
     let attrs = '';
     for (const [k, v] of this.attrs) attrs += ` ${k}="${escapeXML(v)}"`;
@@ -120,12 +133,24 @@ globalThis.__plantumlVizInstance = {
 };
 globalThis.PLANTUML_VIZ = { instance: () => Promise.resolve(__plantumlVizInstance) };
 
-// host.c から呼ばれる。[成功したか, SVG またはエラーメッセージ] を返す。
-globalThis.__render = (source) => {
-  let result = null;
-  queue.length = 0;
-  __renderToString(source.split(/\r\n|\r|\n/), (svg) => { result = [true, svg]; },
-    (message) => { result = [false, message]; }, { maxSvgSize: 65536 });
-  while (result === null && queue.length > 0) queue.shift()();
-  return result ?? [false, 'plantuml.js finished without a result'];
+// themes.js などは、使う図が来たときに Go 側から読む。
+globalThis.PLANTUML_STDLIB_LOADER = (name, ok, fail) => {
+  if (__load(name)) ok(); else fail(`${name} is not bundled`);
+};
+
+// host.c から呼ばれる。結果は [0: SVG, 1: 図のエラー, 2: エンジンの停止] と文字列の組。
+let result;
+globalThis.__start = (source) => {
+  result = undefined;
+  timers.clear();
+  __renderToString(source.split(/\r\n|\r|\n/), (svg) => { result = [0, svg]; },
+    (message) => { result = [1, message]; }, { maxSvgSize: 65536 });
+};
+globalThis.__poll = () => {
+  if (result) return result;
+  if (timers.size === 0) return [2, 'plantuml.js finished without a result'];
+  const [id, timer] = [...timers].reduce((a, b) => (b[1].at < a[1].at ? b : a));
+  timers.delete(id);
+  now = timer.at;
+  timer.run();
 };
