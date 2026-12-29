@@ -25,7 +25,7 @@ go generate .
 go test .
 ```
 
-`gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`THIRD_PARTY_NOTICES` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
+`gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`NOTICE` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
 
 ## 仕組み
 
@@ -80,4 +80,4 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 
 ## ライセンス
 
-MIT License です。生成コードには PlantUML（MIT）、Graphviz（EPL 1.0）、QuickJS（MIT）などが含まれ、それぞれのライセンスに従います。一覧と全文は [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) にあります。このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
+MIT License です。生成コードには PlantUML（MIT）、Graphviz（EPL 1.0）、QuickJS（MIT）などが含まれ、それぞれのライセンスに従います。一覧と全文は [NOTICE](NOTICE) にあります。このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
