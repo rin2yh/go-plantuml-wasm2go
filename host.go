@@ -6,14 +6,20 @@ import (
 	"errors"
 	"image"
 	"image/png"
+	"io/fs"
+	"strings"
 
 	"github.com/rin2yh/plantuml-go/internal/engine"
 	"github.com/rin2yh/plantuml-go/internal/graphviz"
+	"github.com/rin2yh/plantuml-go/internal/stdlib"
 )
 
 // host gives the engine access to Graphviz, which starts on first use:
 // diagrams such as sequence diagrams do not need it.
-type host struct{ graphviz *graphviz.Graphviz }
+type host struct {
+	graphviz *graphviz.Graphviz
+	stdlib   fs.FS // set by WithStdlib, may be nil
+}
 
 // Graphviz is called by the engine with a graph in the DOT language. It
 // returns memory of the engine that holds a status byte, 0 for success, and
@@ -36,12 +42,7 @@ func (h *host) Graphviz(mod *engine.Module, dot, size int32) int32 {
 // memory of the engine that holds the NUL-terminated script, or 0 if there is
 // no such script. The engine frees it.
 func (h *host) Resource(mod *engine.Module, name, size int32) int32 {
-	file := string(mod.Memory()[uint32(name):][:uint32(size)])
-	z, err := engine.Resources.ReadFile("resources/" + file + ".gz")
-	if err != nil {
-		return 0
-	}
-	src, err := gunzip(z)
+	src, err := h.script(string(mod.Memory()[uint32(name):][:uint32(size)]))
 	if err != nil {
 		return 0
 	}
@@ -50,6 +51,26 @@ func (h *host) Resource(mod *engine.Module, name, size int32) int32 {
 		return 0
 	}
 	return ptr
+}
+
+// script returns a script of plantuml.js by its file name. A name that ends in
+// .min.js asks for a standard library.
+func (h *host) script(file string) ([]byte, error) {
+	lib, ok := strings.CutSuffix(file, ".min.js")
+	if !ok {
+		z, err := engine.Resources.ReadFile("resources/" + file + ".gz")
+		if err != nil {
+			return nil, err
+		}
+		return gunzip(z)
+	}
+	if h.stdlib != nil {
+		src, err := stdlib.Script(h.stdlib, lib)
+		if !errors.Is(err, fs.ErrNotExist) {
+			return src, err
+		}
+	}
+	return stdlib.Script(stdlib.Bundled, lib)
 }
 
 // Png is called by the engine with the RGBA pixels of a sprite. It returns

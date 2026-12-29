@@ -1,10 +1,11 @@
 #!/bin/sh
-# internal/engine（QuickJS と plantuml.js）と internal/graphviz/viz（Graphviz）を生成する。
+# internal/engine（QuickJS と plantuml.js）、internal/graphviz/viz（Graphviz）、internal/stdlib/C4 を生成する。
 # 必要: go, gcc, git, node, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
 set -eu
 cd "$(dirname "$0")"
 
 PLANTUML_VERSION=1.2026.10
+STDLIB_COMMIT=d41fb0988b533c2cae0fe4b44d698ebfd42e49cd
 QUICKJS_COMMIT=f7a7f0748a4a9fa05e6efc3a2c9e5c6eaefaba7a
 ZIG=${ZIG:-python3 -m ziglang}
 OUT=../engine
@@ -16,6 +17,18 @@ if [ ! -d "$W/quickjs" ]; then
   git -C "$W/quickjs" fetch -q --depth 1 https://github.com/quickjs-ng/quickjs "$QUICKJS_COMMIT"
   git -C "$W/quickjs" checkout -q FETCH_HEAD
 fi
+if [ ! -d "$W/stdlib-$STDLIB_COMMIT" ]; then
+  # C4 だけを取り出す。ほかのライブラリには数百 MB の画像がある
+  rm -rf "$W/stdlib.git"
+  git init -q "$W/stdlib.git"
+  git -C "$W/stdlib.git" remote add origin https://github.com/plantuml/plantuml-stdlib
+  git -C "$W/stdlib.git" fetch -q --depth 1 --filter=blob:none origin "$STDLIB_COMMIT"
+  git -C "$W/stdlib.git" sparse-checkout set stdlib/C4
+  git -C "$W/stdlib.git" checkout -q FETCH_HEAD
+  mv "$W/stdlib.git" "$W/stdlib-$STDLIB_COMMIT"
+fi
+rm -rf ../stdlib/C4
+cp -r "$W/stdlib-$STDLIB_COMMIT/stdlib/C4" ../stdlib/C4
 if [ ! -d "$W/core-$PLANTUML_VERSION" ]; then
   (cd "$W" && npm pack --silent "@plantuml/core@$PLANTUML_VERSION" >/dev/null &&
     tar xzf "plantuml-core-$PLANTUML_VERSION.tgz" && mv package "core-$PLANTUML_VERSION")

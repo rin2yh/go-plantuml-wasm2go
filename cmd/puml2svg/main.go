@@ -1,8 +1,10 @@
 // Command puml2svg reads PlantUML from standard input and writes SVG to
-// standard output.
+// standard output. The flag -stdlib names a directory with more standard
+// libraries; see puml.WithStdlib.
 package main
 
 import (
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -18,11 +20,18 @@ func main() {
 }
 
 func run() error {
+	stdlib := flag.String("stdlib", "", "`directory` of PlantUML standard libraries, one directory per library")
+	flag.Parse()
+	var opts []puml.Option
+	if *stdlib != "" {
+		opts = append(opts, puml.WithStdlib(os.DirFS(*stdlib)))
+	}
+
 	src, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		return err
 	}
-	r, err := puml.New()
+	r, err := puml.New(opts...)
 	if err != nil {
 		return err
 	}

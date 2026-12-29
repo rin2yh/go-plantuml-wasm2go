@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"sync"
 
 	"github.com/rin2yh/plantuml-go/internal/engine"
@@ -32,10 +33,25 @@ type Renderer struct {
 	closed bool
 }
 
+// Option configures a Renderer.
+type Option func(*Renderer)
+
+// WithStdlib adds PlantUML standard libraries, which diagrams use as in
+// !include <office/Servers/web_server>. The root of fsys holds one directory
+// per library with its .puml files, like the directory stdlib in
+// https://github.com/plantuml/plantuml-stdlib. A library in fsys takes
+// precedence over a bundled one; C4 is bundled.
+func WithStdlib(fsys fs.FS) Option {
+	return func(r *Renderer) { r.host.stdlib = fsys }
+}
+
 // New starts an engine. The first render of an engine is slower than the
 // following ones, because PlantUML initializes itself lazily.
-func New() (*Renderer, error) {
+func New(opts ...Option) (*Renderer, error) {
 	r := &Renderer{}
+	for _, opt := range opts {
+		opt(r)
+	}
 	mod, err := start(&r.host)
 	if err != nil {
 		return nil, err

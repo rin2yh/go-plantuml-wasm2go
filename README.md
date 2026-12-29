@@ -14,6 +14,20 @@ defer r.Close()
 svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 ```
 
+## 標準ライブラリ
+
+C4 は同梱しているため、`!include <C4/C4_Container>` のように書くだけで使えます。
+
+AWS や Office などは、[plantuml-stdlib](https://github.com/plantuml/plantuml-stdlib) の `stdlib` フォルダーを渡すと使えます。必要なライブラリのフォルダーだけを置いても動きます。
+
+```go
+r, err := puml.New(puml.WithStdlib(os.DirFS("plantuml-stdlib/stdlib")))
+```
+
+コマンドでは `puml2svg -stdlib plantuml-stdlib/stdlib` と指定します。
+
+C4 以外を同梱しない理由は、容量と、ライセンスの条件です。AWS と IBM のアイコンは改変を認めない CC BY-ND 2.0、AdaML は GPL で、元のリポジトリにライセンスの記載がないものもあります。使うライブラリの条件は、それぞれの配布元で確かめてください。
+
 ## 生成
 
 エンジンの生成コード（約 23MB）はコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
@@ -47,13 +61,21 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 | スプライトの画素の色だけが最大 1/255 異なる | 1 |
 | 公式エンジンも同じエラーになる | 4 |
 
+このうち標準ライブラリを使う 114 件は、上の比較では両者ともライブラリなしで描いている。同じライブラリを両者に渡して比べ直した結果は次のとおり。
+
+| 結果 | 件数 |
+|---|---:|
+| 完全に一致 | 51 |
+| アイコンの画素の色だけが最大 1/255 異なる | 52 |
+| 公式エンジンと同じエラーの図になる | 11 |
+
 比べたのは同じ版の公式エンジンの出力で、本体のテストが持つ期待値（JVM 用の専用形式）ではない。
 
 文字の計測は、Liberation フォントの Chrome と 7 図で比べた。横幅は 2 倍解像度の Chrome と一致し、高さは 0〜2.5% 大きい。
 
 ## 制限
 
-- 標準ライブラリ（`!include <C4/C4_Context>` など）とファイルの `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
+- ファイルの `!include` は使えない。テーマ、絵文字、OpenIconic は使える。
 - テーマ `sunlust` は GPL 3+ のため同梱していない。
 - 1 つの `Renderer` は 1 図ずつ処理する。実行中の描画は中断できない。
 
@@ -64,8 +86,11 @@ PlantUML 本体の回帰テスト（v1.2026.10 の `src/test/resources/vega`、9
 | seq.puml | 95ms |
 | class.puml | 98ms |
 | large-er.puml（699 行） | 3.3 秒 |
+| C4 の小さな図（3 要素） | 3.8 秒（初回 7.3 秒） |
 
-起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 15.4MB。
+標準ライブラリの図は、マクロの読み込みに時間がかかる。ライブラリ全体を読む図（`<office/all>` など）は数十秒から 1 分以上になる。必要な部品だけを `!include` すると短くなる。
+
+起動は約 80ms、QuickJS 側のメモリは 65〜80MiB。`puml2svg` のバイナリは 16.6MB。
 
 大きな図の残りの時間は、多数の小さな JS 関数に分散している。QuickJS の `-O3` と Go の PGO は、効果が計測の揺れの範囲だった。
 

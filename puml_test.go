@@ -8,11 +8,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 )
 
-func newRenderer(t testing.TB) *Renderer {
+func newRenderer(t testing.TB, opts ...Option) *Renderer {
 	t.Helper()
-	r, err := New()
+	r, err := New(opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,6 +61,7 @@ func TestRender(t *testing.T) {
 		"component":    {"@startuml\n[Web] --> [API]\n@enduml", []string{"Web", "API"}},
 		"mindmap":      {"@startmindmap\n* Root\n** Child\n@endmindmap", []string{"Root", "Child"}},
 		"theme":        {"@startuml\n!theme amiga\nA -> B\n@enduml", []string{"#0B58A8"}},
+		"c4":           {"@startuml\n!include <C4/C4_Container>\nPerson(u, \"Alice\")\nContainer(w, \"Web\", \"Go\")\nRel(u, w, \"Uses\")\n@enduml", []string{"Alice", "[Go]", "Uses", "#08427B"}},
 		"unknown lib":  {"@startuml\n!include <nosuchlib/x>\nA -> B\n@enduml", nil},
 		"emoji":        {"@startuml\nA -> B : <:1f600:>\n@enduml", []string{"#FFCC4D"}},
 		"link":         {"@startuml\nclass A [[http://example.com]]\n@enduml", []string{`xmlns:xlink="http://www.w3.org/1999/xlink"`}},
@@ -79,6 +81,29 @@ func TestRender(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestWithStdlib(t *testing.T) {
+	r := newRenderer(t, WithStdlib(fstest.MapFS{
+		"MyLib/x.puml":   {Data: []byte("participant \"From MyLib\"")},
+		"link/README.md": {Data: []byte("---\nlink: mylib\n---\n")},
+		"c4/x.puml":      {Data: []byte("participant \"From my C4\"")},
+	}))
+	for source, want := range map[string]string{
+		"@startuml\n!include <MyLib/x>\n@enduml":             "From MyLib",
+		"@startuml\n!include <link/x>\n@enduml":              "From MyLib",
+		"@startuml\n!include <C4/x>\n@enduml":                "From my C4",
+		"@startuml\n!include <nosuchlib/x>\nA -> B\n@enduml": "nosuchlib",
+	} {
+		svg, err := r.Render(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkSVG(t, svg)
+		if !strings.Contains(string(svg), want) {
+			t.Errorf("%q: SVG does not contain %q", source, want)
+		}
 	}
 }
 
