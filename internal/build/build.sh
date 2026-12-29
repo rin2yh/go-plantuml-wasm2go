@@ -21,10 +21,9 @@ if [ ! -d "$W/core-$PLANTUML_VERSION" ]; then
   (cd "$W" && npm pack --silent "@plantuml/core@$PLANTUML_VERSION" >/dev/null &&
     tar xzf "plantuml-core-$PLANTUML_VERSION.tgz" && mv package "core-$PLANTUML_VERSION")
 fi
-if [ ! -d "$W/acorn" ]; then
-  mkdir "$W/acorn"
+if ! grep -qs "\"version\": \"$ACORN_VERSION\"" "$W/acorn/package.json"; then
   (cd "$W" && npm pack --silent "acorn@$ACORN_VERSION" >/dev/null &&
-    tar xzf "acorn-$ACORN_VERSION.tgz" -C acorn --strip-components=1)
+    tar xzf "acorn-$ACORN_VERSION.tgz" && rm -rf acorn && mv package acorn)
 fi
 ENGINE="$W/core-$PLANTUML_VERSION/plantuml.js"
 
