@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/rin2yh/plantuml-go/render"
+	puml "github.com/rin2yh/plantuml-go"
 )
 
 func main() {
@@ -22,7 +22,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	r, err := render.New()
+	r, err := puml.New()
 	if err != nil {
 		return err
 	}

@@ -51,9 +51,9 @@ $ZIG cc -target wasm32-wasi -mexec-model=reactor -O2 -D_GNU_SOURCE \
   -I"$W/quickjs" host.c $SRC -o "$W/engine.wasm"
 # 既定のアセンブリ出力は QuickJS のジャンプテーブルで失敗するため -pure を使う
 wasm2go -pure -i "$W/engine.wasm" -o "$OUT/engine.go" -pkg engine \
-  -import github.com/rin2yh/plantuml-go/render/internal/engine
+  -import github.com/rin2yh/plantuml-go/internal/engine
 
 go run ./vizwasm < "$W/core-$PLANTUML_VERSION/viz-global.js" > "$W/viz.wasm"
 mkdir -p ../graphviz/viz
 wasm2go -pure -i "$W/viz.wasm" -o ../graphviz/viz/viz.go -pkg viz \
-  -import github.com/rin2yh/plantuml-go/render/internal/graphviz/viz
+  -import github.com/rin2yh/plantuml-go/internal/graphviz/viz

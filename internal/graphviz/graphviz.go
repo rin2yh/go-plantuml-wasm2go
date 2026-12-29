@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rin2yh/plantuml-go/render/internal/graphviz/viz"
+	"github.com/rin2yh/plantuml-go/internal/graphviz/viz"
 )
 
 // Graphviz is one instance of the engine. It is not safe for concurrent use.
