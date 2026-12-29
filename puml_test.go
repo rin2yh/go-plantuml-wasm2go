@@ -65,7 +65,9 @@ func TestRender(t *testing.T) {
 		"C4":           {"@startuml\n!include <C4/C4_Context>\nPerson(ann, \"Ann\")\n@enduml", []string{">Ann<"}},
 		"math":         {"@startuml\nA -> B : <math>sum_(i=1)^n i</math>\n@enduml", []string{"<path"}},
 		"latex":        {"@startlatex\n\\frac{a}{b}\n@endlatex", []string{"<path"}},
-		"GPL theme":    {"@startuml\n!theme sunlust\nA -> B\n@enduml", []string{"Cannot load theme sunlust"}}, // left out by build.sh
+		"archimate":    {"@startuml\n!include <archimate/Archimate>\nBusiness_Actor(ann, \"Ann\")\n@enduml", []string{">Ann<"}},
+		"office":       {"@startuml\n!include <office/all>\nrectangle \"<$ip_gateway>\" as App\n@enduml", []string{"<image"}},
+		"sunlust":      {"@startuml\n!theme sunlust\nA -> B\n@enduml", []string{"#FDF6E3"}},
 		"emoji":        {"@startuml\nA -> B : <:1f600:>\n@enduml", []string{"#FFCC4D"}},
 		"link":         {"@startuml\nclass A [[http://example.com]]\n@enduml", []string{`xmlns:xlink="http://www.w3.org/1999/xlink"`}},
 		"sprite":       {"@startuml\nsprite $dot [4x4/16] {\n0FF0\nFFFF\nFFFF\n0FF0\n}\nA -> B : <$dot>\n@enduml", []string{"data:image/png;base64,iVBOR"}},

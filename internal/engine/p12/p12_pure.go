@@ -2960,7 +2960,7 @@ ar:
 	if fL != 0 {
 		goto as
 	}
-	cS = 80309644
+	cS = 89444316
 at:
 	cT = *(*int32)(unsafe.Add(a, uint32(cS)))
 	*(*int32)(unsafe.Add(a, uint32(h))) = cT
@@ -3054,7 +3054,7 @@ at:
 	}
 	goto b
 as:
-	cS = 80310060
+	cS = 89444732
 	goto at
 au:
 	*(*int32)(unsafe.Add(a, uint32(b)+272)) = C
@@ -3714,7 +3714,7 @@ az:
 		goto a
 	}
 	if gc != 0 {
-		bY = 80302952
+		bY = 89437624
 		goto g
 	}
 	aS = j
@@ -3778,7 +3778,7 @@ aA:
 		aS = j
 		goto e
 	}
-	bY = 80302960
+	bY = 89437632
 	goto g
 aB:
 	*(*int32)(unsafe.Add(a, uint32(b)+228)) = j
@@ -3825,7 +3825,7 @@ aB:
 		goto a
 	}
 	if gf != 0 {
-		bY = 80302956
+		bY = 89437628
 		goto g
 	}
 	aS = j
@@ -9975,7 +9975,7 @@ an:
 	*(*int32)(unsafe.Add(a, uint32(b)+516)) = d
 	*(*int32)(unsafe.Add(a, uint32(b)+520)) = k
 	*(*int32)(unsafe.Add(a, uint32(b)+524)) = x
-	aG = Fn22911(m, 74099304)
+	aG = Fn22911(m, 83233976)
 	a = m.M
 	fr = m.ExcPending
 	if fr != 0 {
@@ -10447,7 +10447,7 @@ s:
 	*(*int32)(unsafe.Add(a, uint32(b)+516)) = d
 	*(*int32)(unsafe.Add(a, uint32(b)+520)) = k
 	*(*int32)(unsafe.Add(a, uint32(b)+524)) = x
-	cy = Fn22911(m, 74099568)
+	cy = Fn22911(m, 83234240)
 	a = m.M
 	fU = m.ExcPending
 	if fU != 0 {
@@ -10527,7 +10527,7 @@ s:
 	*(*int32)(unsafe.Add(a, uint32(b)+516)) = d
 	*(*int32)(unsafe.Add(a, uint32(b)+520)) = k
 	*(*int32)(unsafe.Add(a, uint32(b)+524)) = x
-	cz = Fn22911(m, 74099568)
+	cz = Fn22911(m, 83234240)
 	a = m.M
 	fZ = m.ExcPending
 	if fZ != 0 {
@@ -11207,7 +11207,7 @@ func Fn19273(m *base.Module) {
 	*(*int32)(unsafe.Add(a, _consts[0])) = b + 12
 	*(*int32)(unsafe.Add(a, uint32(b)+12)) = r
 	*(*int32)(unsafe.Add(a, uint32(b)+20)) = 1
-	s = Fn22907(m, 73358136, 127)
+	s = Fn22907(m, 82492808, 127)
 	a = m.M
 	t = m.ExcPending
 	if t != 0 {

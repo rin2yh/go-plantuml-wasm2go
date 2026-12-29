@@ -1280,7 +1280,7 @@ func Fn1916(m *base.Module, l0 int32) int32 {
 	return l0&1023 | 56320
 }
 func Fn1939(m *base.Module) int32 {
-	return 73457564
+	return 82592236
 }
 func Fn1957(m *base.Module, l0 int32, l1 int32) int32 {
 	b := m.M
@@ -31122,10 +31122,10 @@ func Fn22955(m *base.Module, l0 int32, l1 int32) int32 {
 	return base.B2i32(uint32(a+-309) < 2)
 }
 func Fn22957(m *base.Module) int32 {
-	return 74403576
+	return 83538248
 }
 func Fn22958(m *base.Module) int32 {
-	return 74405660
+	return 83540332
 }
 func Fn22959(m *base.Module, l0 int32, l1 int32) int32 {
 	b := m.M
@@ -31352,40 +31352,40 @@ func Fn23068(m *base.Module) {
 	return
 }
 func Fn23074(m *base.Module) int32 {
-	return 74459540
+	return 83594212
 }
 func Fn23075(m *base.Module) int32 {
-	return 74459616
+	return 83594288
 }
 func Fn23076(m *base.Module) int32 {
-	return 74459852
+	return 83594524
 }
 func Fn23077(m *base.Module) int32 {
-	return 74460088
+	return 83594760
 }
 func Fn23078(m *base.Module) int32 {
-	return 74460244
+	return 83594916
 }
 func Fn23079(m *base.Module) int32 {
-	return 74460400
+	return 83595072
 }
 func Fn23080(m *base.Module) int32 {
-	return 74477888
+	return 83612560
 }
 func Fn23081(m *base.Module) int32 {
-	return 74478088
+	return 83612760
 }
 func Fn23082(m *base.Module) int32 {
-	return 74479544
+	return 83614216
 }
 func Fn23083(m *base.Module) int32 {
-	return 74482012
+	return 83616684
 }
 func Fn23084(m *base.Module) int32 {
-	return 74482164
+	return 83616836
 }
 func Fn23085(m *base.Module) int32 {
-	return 74496864
+	return 83631536
 }
 func Fn23086(m *base.Module, l0 int32, l1 int32) int32 {
 	b := m.M
@@ -35249,7 +35249,7 @@ func Fn25112(m *base.Module, l0 int32) int32 {
 	return c
 }
 func Fn25117(m *base.Module) int32 {
-	return 80315268
+	return 89449940
 }
 func Fn25118(m *base.Module) {
 	return
@@ -35293,7 +35293,7 @@ func Fn25162(m *base.Module, l0 int32) {
 	return
 }
 func Fn25164(m *base.Module) int32 {
-	return 68811568
+	return 68814160
 }
 func Fn25165(m *base.Module, l0 int32, l1 int32) int32 {
 	b := m.M
@@ -35325,7 +35325,7 @@ func Fn25166(m *base.Module, l0 int32, l1 int32) {
 	return
 }
 func Fn25169(m *base.Module) int32 {
-	return 68935228
+	return 68937820
 }
 func Fn25172(m *base.Module, l0 int32) {
 	a := m.M
