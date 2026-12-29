@@ -25,9 +25,9 @@ go generate .
 go test .
 ```
 
-`gcc`、`git`、`node`、`npm` も使います。同梱物の版を変えたら、`NOTICE` も更新します。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
+`gcc`、`git`、`curl`、`node`、`npm` も使います。`NOTICE` の版とライセンス文も更新されます。ライセンスの種類や新しいテーマの作者など、人の確認が要る変更はエラーになります。`metrics.js` を作り直す場合だけ `fonttools` と Liberation フォントが必要です。
 
-GitHub Actions の `Generate` を手動で実行すると、同じ手順で生成し、差分があれば PR を作ります。PlantUML の版も指定できます。リポジトリの設定で、Actions による PR の作成を許可しておきます。
+GitHub Actions の `Generate` を手動で実行すると、PlantUML の最新版で生成し、差分があれば PR を作ります。リポジトリの設定で、Actions による PR の作成を許可しておきます。
 
 ## 仕組み
 

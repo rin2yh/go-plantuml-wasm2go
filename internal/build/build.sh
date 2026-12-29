@@ -1,6 +1,6 @@
 #!/bin/sh
-# internal/engine（QuickJS と plantuml.js）と internal/graphviz/viz（Graphviz）を生成する。
-# 必要: go, gcc, git, node, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+# internal/engine（QuickJS と plantuml.js）と internal/graphviz/viz（Graphviz）を生成するし、NOTICE を更新する。
+# 必要: go, gcc, git, curl, node, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
 set -eu
 cd "$(dirname "$0")"
 
@@ -53,6 +53,7 @@ if grep -n 'license: *[AL]*GPL' "$W/themes.js" | cut -c1-80 | grep .; then
   echo "a GPL theme is left in themes.js" >&2
   exit 1
 fi
+node notice.mjs "$W/core-$PLANTUML_VERSION" "$W/quickjs" "$W/themes.js" ../../NOTICE
 cp "$W/core-$PLANTUML_VERSION/emoji.js" "$W/core-$PLANTUML_VERSION/openiconic.js" "$W"
 
 mkdir -p "$OUT/resources"
