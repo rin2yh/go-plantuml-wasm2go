@@ -55,3 +55,53 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+  mutation:
+    name: Mutation test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The comment with the survivors on the pull request.
+      pull-requests: write
+      issues: write
+    env:
+      # v0.3.0 builds one program per mutant, which links the engine each time.
+      # This commit of main builds the package once.
+      GOMU_VERSION: 3b380b86f124fd6a5ec48038701b64cf19361a14
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install gomu
+        run: go install "github.com/sivchari/gomu/cmd/gomu@$GOMU_VERSION"
+
+      - name: Fetch the base
+        run: git fetch --depth=1 origin "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      # Only the root package has tests of its own. The generated engine is
+      # left out by .gomuignore. The threshold is for the mutants of the lines
+      # changed since the base.
+      - name: gomu
+        run: gomu run . --ci-mode --changed-lines --base-sha "$BASE_SHA" --threshold 75
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_MODE: true
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          # Not GITHUB_TOKEN: the tests gomu runs would get it.
+          GOMU_GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Survivors
+        # A run that selected no mutant stores no results.
+        if: ${{ !cancelled() && hashFiles('.gomu/results.json') != '' }}
+        run: |
+          {
+            echo '```'
+            gomu survivors .
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

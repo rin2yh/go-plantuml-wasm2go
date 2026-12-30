@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -222,6 +223,60 @@ func TestWithFilesInvalid(t *testing.T) {
 	}
 }
 
+func TestWithFilesErrors(t *testing.T) {
+	root := t.TempDir()
+	_, err := New(WithFiles(filepath.Join(root, "nosuch"), "."))
+	if err == nil || !strings.HasPrefix(err.Error(), "puml: ") || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("err = %v, want one of puml that wraps fs.ErrNotExist", err)
+	}
+	_, err = New(WithFiles("testdata", "seq.puml"))
+	if want := "puml: seq.puml is not a folder"; err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %s", err, want)
+	}
+}
+
+// New fails when a relative root cannot be made absolute.
+func TestWithFilesWithoutWorkingDirectory(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "gone")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	if err := os.Remove(dir); err != nil {
+		t.Skip(err) // Windows keeps the working directory
+	}
+	if _, err := os.Getwd(); err == nil {
+		t.Skip("the working directory is known although it was removed")
+	}
+	_, err := New(WithFiles(".", "."))
+	if err == nil || !strings.HasPrefix(err.Error(), "puml: ") {
+		t.Errorf("err = %v, want an error of puml", err)
+	}
+}
+
+func TestNewLeavesNoFileOpen(t *testing.T) {
+	const fds = "/proc/self/fd"
+	open := func() int {
+		entries, err := os.ReadDir(fds)
+		if err != nil {
+			t.Skip(err) // only Linux lists them here
+		}
+		return len(entries)
+	}
+	root := t.TempDir()
+	before := open()
+	for range 8 {
+		r, err := New(WithFiles(root, "."))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Close()
+	}
+	if after := open(); after != before {
+		t.Errorf("%d files are open after New, %d before", after, before)
+	}
+}
+
 func TestRenderIsRepeatable(t *testing.T) {
 	r := newRenderer(t)
 	src := example(t, "seq.puml")
@@ -259,7 +314,7 @@ func TestRenderAfterCrash(t *testing.T) {
 	r := newRenderer(t)
 	// This function calls itself until the engine has no memory left.
 	_, err := r.Render("@startuml\n!function $f($x)\n!return $f($x + 1)\n!endfunction\nA -> B : $f(1)\n@enduml")
-	if err == nil || !strings.Contains(err.Error(), "engine crashed") {
+	if err == nil || !strings.HasPrefix(err.Error(), "puml: engine crashed") {
 		t.Fatalf("err = %v, want a crash", err)
 	}
 	svg, err := r.Render("@startuml\nA -> B\n@enduml")
@@ -274,6 +329,9 @@ func TestRenderAfterClose(t *testing.T) {
 	r.Close()
 	if _, err := r.Render("@startuml\n@enduml"); !errors.Is(err, ErrClosed) {
 		t.Errorf("err = %v, want ErrClosed", err)
+	}
+	if want := "puml: renderer is closed"; ErrClosed.Error() != want {
+		t.Errorf("ErrClosed = %q, want %q", ErrClosed, want)
 	}
 }
 
