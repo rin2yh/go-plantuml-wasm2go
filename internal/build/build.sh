@@ -93,3 +93,4 @@ wasm2go -pure -i "$W/plantuml.wasm" -out-dir "$OUT" -pkg engine \
   cat "$W/wasm2go.log" >&2
   exit 1
 }
+(cd "$OUT" && python3 "$B/compress.py")

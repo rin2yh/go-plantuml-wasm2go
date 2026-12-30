@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"unsafe"
 	_ "github.com/rin2yh/go-plantuml-wasm2go/internal/engine/p169"
-	_ "embed"
 )
 
 func NewWithWASIReserve(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, reserveBytes int) *base.Module {
@@ -588,7 +587,7 @@ func NewFromSnapshot(wasi_snapshot_preview1 base.Wasi_snapshot_preview1Imports, 
 	return m
 }
 func initData_0(m *base.Module) {
-	copy(m.Memory[67108864:], wasm2goData_data_bin[0:22325248])
+	copy(m.Memory[67108864:], wasm2goData_data_bin()[0:22325248])
 }
 // InstallDataSegments copies the module's active data segments into
 // memory, as New does into the memory it allocates. NewWithMemory takes
@@ -634,5 +633,3 @@ func GrowMemory(m *base.Module, pages int32) int32 {
 func ReleaseMemory(m *base.Module) {
 	base.ReleaseMemory(m)
 }
-//go:embed data.bin
-var wasm2goData_data_bin []byte

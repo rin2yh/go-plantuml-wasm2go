@@ -61,7 +61,7 @@ Based on PlantUML 1.2026.11beta1. Of the diagrams in PlantUML's own regression t
 - Very large diagrams fail with an error. Sequence diagrams of up to 3,000 messages have been confirmed to work.
 - A render in progress cannot be cancelled.
 
-The first build takes 1 to 2 minutes, and adds about 60MB to the binary.
+The first build takes 1 to 2 minutes, and adds about 50MB to the binary.
 
 ## License
 

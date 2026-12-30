@@ -15,7 +15,7 @@ The PlantUML version is a development one (1.2026.11beta1, fea90fc) because the 
 
 ## Generating the engine
 
-The generated code of the engine (about 98MB) is committed, so using the library needs no generation. Generate it again after a change to `internal/build`, or to move to another version of PlantUML.
+The generated code of the engine (about 91MB) is committed, so using the library needs no generation. Generate it again after a change to `internal/build`, or to move to another version of PlantUML.
 
 ```sh
 pip install ziglang==0.17.1
@@ -52,11 +52,13 @@ The time to draw one diagram on 4 cores, and the peak memory of `puml2svg`:
 
 | Diagram | Time | Memory |
 |---|---:|---:|
-| Sequence diagram (`seq.puml`) | about 0.05 s | 87MB |
-| Class diagram (`class.puml`) | about 0.07 s | 93MB |
-| ER diagram of 699 lines (`large-er.puml`) | about 0.27 s | 128MB |
+| Sequence diagram (`seq.puml`) | about 0.13 s | 101MB |
+| Class diagram (`class.puml`) | about 0.14 s | 107MB |
+| ER diagram of 699 lines (`large-er.puml`) | about 0.29 s | 142MB |
 
-The `puml2svg` binary is about 61MB (`-trimpath -ldflags="-s -w"`). The first build takes 1 to 2 minutes.
+The data of the engine (22MB) is embedded with gzip (13MB). The first render in a process decompresses it, which takes about 0.08 s of the times above. Later renders reuse the result, which stays in memory.
+
+The `puml2svg` binary is about 51MB (`-trimpath -ldflags="-s -w"`). The first build takes 1 to 2 minutes.
 
 Very large diagrams use up the 64MB Java heap and fail with an error. For sequence diagrams, 3,000 messages worked and 5,000 failed.
 
