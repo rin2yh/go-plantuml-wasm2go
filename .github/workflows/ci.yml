@@ -79,18 +79,26 @@ jobs:
       - name: Install gomu
         run: go install "github.com/sivchari/gomu/cmd/gomu@$GOMU_VERSION"
 
-      # Only the root package has tests of its own. The generated engine is
-      # left out by .gomuignore.
-      - name: gomu
-        run: gomu run . --ci-mode --incremental=false --threshold 75
+      - name: Fetch the base
+        run: git fetch --depth=1 origin "$BASE_SHA"
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      # Only the root package has tests of its own. The generated engine is
+      # left out by .gomuignore. The threshold is for the mutants of the lines
+      # changed since the base.
+      - name: gomu
+        run: gomu run . --ci-mode --changed-lines --base-sha "$BASE_SHA" --threshold 75
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_MODE: true
           GITHUB_PR_NUMBER: ${{ github.event.number }}
           # Not GITHUB_TOKEN: the tests gomu runs would get it.
           GOMU_GITHUB_TOKEN: ${{ github.token }}
 
       - name: Survivors
-        if: ${{ !cancelled() }}
+        # A run that selected no mutant stores no results.
+        if: ${{ !cancelled() && hashFiles('.gomu/results.json') != '' }}
         run: |
           {
             echo '```'
