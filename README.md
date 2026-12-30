@@ -1,5 +1,7 @@
 # go-plantuml-wasm2go
 
+English | [日本語](README.ja.md)
+
 A Go library that renders PlantUML diagrams to SVG.
 It is PlantUML itself, translated to Go, and runs without Java, Graphviz or cgo. This is not an official PlantUML project.
 
