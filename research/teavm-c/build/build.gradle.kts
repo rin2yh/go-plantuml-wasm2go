@@ -1,5 +1,5 @@
-// PlantUML 本体の build.gradle.kts から、C の生成に必要な設定だけを写したもの。
-// build.sh が PlantUML の版を固定し、native/ を足す。
+// Only the settings needed to generate C, copied from PlantUML's build.gradle.kts.
+// build.sh pins the version of PlantUML and adds native/.
 buildscript {
 	repositories { mavenCentral() }
 	dependencies { classpath("org.teavm:teavm-gradle-plugin:0.17.1") }

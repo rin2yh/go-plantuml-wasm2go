@@ -1,5 +1,5 @@
 # wasmgc
 
-公式の `plantuml.wasm`（Wasm GC）を wasm2go で直接 Go に変換する実験です。
+An experiment that translates the official `plantuml.wasm` (Wasm GC) directly to Go with wasm2go.
 
-wasm2go 72c98d6 では GC の型を読めず、`parse: section 1: type[1]: bad tag 0x5e (want 0x60)` で止まります。
+wasm2go 72c98d6 cannot read the GC types, and stops with `parse: section 1: type[1]: bad tag 0x5e (want 0x60)`.

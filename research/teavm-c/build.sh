@@ -1,6 +1,6 @@
 #!/bin/sh
-# PlantUML（Java）を C、wasm、Go の順に変換し、コマンド ./plantuml を作る。
-# 必要: JDK 17 以上, go, gcc, git, python3, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+# Translates PlantUML (Java) to C, wasm and Go, and makes the command ./plantuml.
+# Needs: JDK 17 or later, go, gcc, git, python3, wasm2go, zig (python3 -m ziglang by default; set ZIG=zig to change it)
 set -eu
 cd "$(dirname "$0")"
 
@@ -43,7 +43,7 @@ for f in canvas fonts png resources stdin; do echo "#include \"native/plantuml_$
 echo '#include "native/miniz/miniz.c"' > units/n_miniz.c
 cp "$B/http_stub.c" units/n_http.c
 mkdir -p objects
-# -iquote: 生成物の string.h などが標準ヘッダーと同名なので、-I では隠してしまう
+# -iquote: the generated string.h and others share their names with standard headers, and -I would hide those
 find units -name '*.c' | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '
   '"$ZIG"' cc -target wasm32-wasi -c -O2 -w -fwrapv -ffp-contract=off -fno-strict-aliasing \
     -mllvm -wasm-enable-sjlj -mexception-handling \

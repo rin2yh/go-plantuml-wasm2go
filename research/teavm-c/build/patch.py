@@ -1,4 +1,4 @@
-"""生成された C を WASI 向けに直し、100 ファイルずつの塊にまとめる。生成先で実行する。"""
+"""Adapts the generated C to WASI and joins it into chunks of 100 files. Run it in the output folder."""
 import os
 import re
 
@@ -14,12 +14,12 @@ def edit(path, *pairs):
         f.write(text)
 
 
-# TeaVM 0.17.1 の不具合（開発版では修正済み）: 配列の clone で、要素の大きさの代わりに
-# ポインタの大きさを使う。64 ビットでは double と同じ 8 バイトなので表に出ない。
+# A bug in TeaVM 0.17.1 (fixed in its development version): clone of an array uses the size
+# of a pointer as the size of an element. On 64 bits that is 8 bytes, like a double, so it goes unnoticed.
 edit("classes/java/lang/Object.c", (
     "(meth_otr_RuntimeClass_isPrimitive(teavm_local_2) ?",
     "(meth_otr_RuntimeClass_isPrimitive(TEAVM_FIELD(teavm_local_2, TeaVM_Class, itemType)) ?"))
-# シグナル、タイマー、ページ保護は WASI にない
+# WASI has no signals, timers or page protection
 with open("fiber.c") as f:
     fiber = f.read()
 fiber = fiber.replace("defined(__EMSCRIPTEN__)", "(defined(__EMSCRIPTEN__) || defined(__wasi__))")
@@ -54,7 +54,7 @@ for name, members in units.items():
         out.write("#define _GNU_SOURCE\n" + EXTRA.get(members[0], ""))
         out.writelines(f'#include "{m}"\n' for m in members)
 
-# 書体の埋め込み（本体の embed_font.cmake と同じ形）
+# Embed the fonts (in the same form as PlantUML's embed_font.cmake)
 for style in ("Regular", "Bold", "Italic", "BoldItalic"):
     symbol = "plantuml_font_liberation_sans_" + re.sub("(?<!^)([A-Z])", r"_\1", style).lower()
     with open(f"native/fonts/LiberationSans-{style}.ttf", "rb") as f:

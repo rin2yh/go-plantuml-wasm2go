@@ -1,49 +1,49 @@
 # teavm-c-min
 
-[teavm-c](../teavm-c) の縮小版です。PlantUML の MIT 版から SVG 出力だけを取り出し、C、wasm、Go の順に変換します。
-pumlv に入れられる大きさになるかを調べるために作りました。
+A smaller version of [teavm-c](../teavm-c). It takes only the SVG output from the MIT-licensed variant of PlantUML and translates it to C, wasm and Go, in that order.
+It was made to find out whether the result is small enough to include in pumlv.
 
 ```sh
 ./build.sh
 ./plantuml-svg < diagram.puml > diagram.svg
 ```
 
-必要なものは `teavm-c` と同じです。2 コアの環境で約 4 分かかりました。
+It needs the same tools as `teavm-c`. The build took about 4 minutes on 2 cores.
 
-## 結果（2026-12-29、linux/amd64、PlantUML fea90fc）
+## Results (2026-12-29, linux/amd64, PlantUML fea90fc)
 
-| | ルートの `puml2svg` | teavm-c | teavm-c-min |
+| | `puml2svg` in the root | teavm-c | teavm-c-min |
 |---|---:|---:|---:|
-| バイナリ | 15.4MB | 83.9MB | 41.7MB |
-| Go の生成コード | 約 24MB | 約 140MB | 約 74MB |
-| seq.puml | 95ms | 約 55ms | 約 47ms |
-| class.puml | 98ms | 約 67ms | 約 53ms |
-| large-er.puml（699 行） | 3.3 秒 | 約 0.2 秒 | 約 0.22 秒 |
+| Binary | 15.4MB | 83.9MB | 41.7MB |
+| Generated Go code | about 24MB | about 140MB | about 74MB |
+| seq.puml | 95ms | about 55ms | about 47ms |
+| class.puml | 98ms | about 67ms | about 53ms |
+| large-er.puml (699 lines) | 3.3 s | about 0.2 s | about 0.22 s |
 
-ルートの `puml2svg` の時間は 2 回目以降、ほかの 2 つは毎回起動した時間です。絵文字も外すと 38.7MB でした。
+The times of `puml2svg` in the root are from the second run on. Those of the other two include starting the program each time. Without the emoji too, the binary was 38.7MB.
 
-本体の回帰テストの期待値との照合（`python3 build/vega.py work/plantuml ./plantuml-svg`）:
+Comparison with the expected files of PlantUML's regression tests (`python3 build/vega.py work/plantuml ./plantuml-svg`):
 
-| 合格 | 不合格 | 期待値なし | 対象外 |
+| Pass | Fail | No expected file | Not compared |
 |---:|---:|---:|---:|
 | 1235 | 349 | 1 | 429 |
 
-不合格の内訳:
+The failures:
 
-| 件数 | 内容 |
+| Count | Reason |
 |---:|---|
-| 211 | 数式。`build/cut.py` で外した。元の文字列をそのまま表示する |
-| 109 | 標準ライブラリ。同梱していない |
-| 15 | 図の中の図（`{{ }}`）。中身が描かれない |
-| 13 | 相対パスのファイル読み込みと、zip の `!import`。入口が図の場所を本体に渡していない |
-| 1 | 数独。MIT 版に含まれない |
+| 211 | Formulas. Removed by `build/cut.py`. The original text is shown as it is |
+| 109 | The standard library. Not bundled |
+| 15 | Diagrams inside diagrams (`{{ }}`). Their contents are not drawn |
+| 13 | Reading files by relative path, and `!import` of a zip. The entry point does not tell PlantUML where the diagram is |
+| 1 | Sudoku. Not part of the MIT variant |
 
-## 分かったこと
+## Findings
 
-- MIT 版のソースは、本体に同梱の `sjpp.jar` で `__MIT__` を指定すると作れる。ELK などは、この時点で外れる。
-- TeaVM の C 出力では、`System.err` が標準出力に混ざる。`!log` などが SVG の前に出るので、`RenderSvg.java` で出力先を替えている。
+- The sources of the MIT variant can be made with the `sjpp.jar` that comes with PlantUML, by specifying `__MIT__`. This already removes ELK and others.
+- In the C output of TeaVM, `System.err` is mixed into standard output. The output of `!log` and the like would come before the SVG, so `RenderSvg.java` redirects it.
 
-## 未確認
+## Not checked
 
-- pumlv に組み込んだときのサイズ。
-- linux/amd64 以外での動作。
+- The size when included in pumlv.
+- Whether it works on platforms other than linux/amd64.

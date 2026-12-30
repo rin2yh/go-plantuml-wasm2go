@@ -1,4 +1,4 @@
-// WASI のプログラムは "/" で始まるため、Go 側が PWD で渡す図のフォルダーへ移る。
+// A WASI program starts in "/", so move to the folder of the diagram, which the Go side passes in PWD.
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

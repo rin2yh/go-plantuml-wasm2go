@@ -35,25 +35,25 @@ go.work.sum
 # .vscode/
 
 ### go-plantuml-wasm2go ###
-# go generate の作業フォルダー。生成物の internal/engine はコミットする
+# Work folder of go generate. Its output, internal/engine, is committed
 /internal/build/work/
 
-# research/quickjs: build.sh の生成物
+# research/quickjs: output of build.sh
 /research/quickjs/build/
 /research/quickjs/q/
 /research/quickjs/all.js.gz
 /research/quickjs/app
 
-# research/teavm-c: build.sh の生成物
+# research/teavm-c: output of build.sh
 /research/teavm-c/work/
 /research/teavm-c/engine/
 /research/teavm-c/plantuml
 
-# research/teavm-c-min: build.sh の生成物
+# research/teavm-c-min: output of build.sh
 /research/teavm-c-min/work/
 /research/teavm-c-min/engine/
 /research/teavm-c-min/plantuml-svg
 
-# gomu: 前回の結果とレポート
+# gomu: previous results and reports
 /.gomu/
 /mutation-report.*

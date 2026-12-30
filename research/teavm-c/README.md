@@ -1,12 +1,13 @@
 # teavm-c
 
-PlantUML 本体（Java）を C、wasm、Go の順に変換する実験です。JavaScript を経由しません。
+An experiment that translates PlantUML itself (Java) to C, wasm and Go, in that order. It does not go through JavaScript.
 
-```
-Java --TeaVM--> C --zig cc--> wasm --wasm2go--> Go
+```mermaid
+flowchart LR
+  java["Java"] -->|TeaVM| c["C"] -->|zig cc| wasm["wasm"] -->|wasm2go| go["Go"]
 ```
 
-Java から C への変換は、PlantUML 本体の実験的な仕組み（`src/teavm-c`）を使います。
+The translation from Java to C uses the experimental support in PlantUML (`src/teavm-c`).
 
 ```sh
 pip install ziglang
@@ -15,39 +16,39 @@ go install github.com/goccy/wasm2go/cmd/wasm2go@72c98d6
 ./plantuml -tsvg diagram.puml
 ```
 
-JDK 17 以上、`gcc`、`git`、`python3` も必要です。2 コアの環境で 7〜8 分かかりました。
+It also needs JDK 17 or later, `gcc`, `git` and `python3`. The build took 7 to 8 minutes on 2 cores.
 
-## 結果（2026-12-29、linux/amd64、PlantUML fea90fc）
+## Results (2026-12-29, linux/amd64, PlantUML fea90fc)
 
-本体の回帰テストを、本体の実行スクリプト（`tools/vega-engines/run_vega_c.py --no-png`）と期待値で実行。
+PlantUML's regression tests, run with PlantUML's own script (`tools/vega-engines/run_vega_c.py --no-png`) and expected files:
 
-| 合格 | 不合格 | 対象外 |
+| Pass | Fail | Not compared |
 |---:|---:|---:|
 | 1624 | 1 | 389 |
 
-不合格の 1 件は、本体側で `allow-failure` が付いている。
+The one failure is marked `allow-failure` in PlantUML.
 
-| 図 | ルートのライブラリ（QuickJS、2 回目以降） | この方式（毎回起動） |
+| Diagram | Library in the root (QuickJS, from the second run on) | This approach (started each time) |
 |---|---:|---:|
-| seq.puml | 95ms | 約 55ms |
-| class.puml | 98ms | 約 67ms |
-| large-er.puml（699 行） | 3.3 秒 | 約 0.2 秒 |
+| seq.puml | 95ms | about 55ms |
+| class.puml | 98ms | about 67ms |
+| large-er.puml (699 lines) | 3.3 s | about 0.2 s |
 
-| | ルートの `puml2svg` | この方式 |
+| | `puml2svg` in the root | This approach |
 |---|---:|---:|
-| バイナリ | 15.4MB | 83.9MB |
-| Go の生成コード | 約 24MB | 約 140MB |
+| Binary | 15.4MB | 83.9MB |
+| Generated Go code | about 24MB | about 140MB |
 
-`-Os` にし、テーマ、アイコン、スプライト以外の同梱ファイル（標準ライブラリなど）を外すと 64.0MB だった。
+With `-Os`, and without the bundled files other than themes, icons and sprites (such as the standard library), it was 64.0MB.
 
-## 分かったこと
+## Findings
 
-- 標準ライブラリ（C4、AWS など）、テーマ、絵文字は、本体の C 版に最初から入っている。
-- レイアウトは Graphviz ではなく、本体内蔵の Smetana。
-- TeaVM 0.17.1 は配列の `clone` で要素の大きさを誤り、32 ビット環境で `double[]` が欠ける（TeaVM の開発版では修正済み）。`build/patch.py` で直している。直す前は 941 件が不合格だった。
-- 例外処理の `setjmp` は、wasm の例外機能に置き換えると wasm2go を通る。
+- PlantUML's C build already includes the standard library (C4, AWS and so on), the themes and the emoji.
+- Layout is done by Smetana, which is built into PlantUML, not by Graphviz.
+- TeaVM 0.17.1 gets the size of the elements wrong in `clone` of an array, which truncates `double[]` on 32 bits (fixed in the development version of TeaVM). `build/patch.py` corrects this. Before that, 941 tests failed.
+- The `setjmp` used for exceptions gets through wasm2go when it is replaced with the exception handling of wasm.
 
-## 課題
+## Open issues
 
-- サイズ。生成された C の約 4 分の 1 は、`!pragma layout elk` 用の ELK とその依存。SVG 出力だけの入口を作れば、ほかに PDF や数式も外せる。
-- ライセンス。本体の C 版の設定は GPL 版にしかない。MIT の pumlv に入れるには、MIT 版のソースから生成する必要がある。
+- Size. About a quarter of the generated C is ELK, for `!pragma layout elk`, and its dependencies. An entry point for SVG output only would also allow removing PDF, formulas and so on.
+- License. PlantUML has the settings for the C build only in the GPL variant. To include it in pumlv, which is MIT, it has to be generated from the sources of the MIT variant.

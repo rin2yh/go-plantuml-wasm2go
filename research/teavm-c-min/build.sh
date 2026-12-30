@@ -1,6 +1,6 @@
 #!/bin/sh
-# MIT 版の PlantUML から SVG 出力だけを取り出し、C、wasm、Go の順に変換して ./plantuml-svg を作る。
-# 必要なものは ../teavm-c と同じ。
+# Takes only the SVG output from the MIT-licensed variant of PlantUML, translates it to C, wasm and Go, and makes ./plantuml-svg.
+# Needs the same tools as ../teavm-c.
 set -eu
 cd "$(dirname "$0")"
 
@@ -19,7 +19,7 @@ if [ ! -d "$W/plantuml" ]; then
   git -C "$W/plantuml" checkout -q FETCH_HEAD
 fi
 
-echo "== MIT 版のソース"
+echo "== MIT sources"
 rm -rf "$W/gradle"
 mkdir -p "$W/gradle"
 cp "$B/build.gradle.kts" "$W/gradle/"

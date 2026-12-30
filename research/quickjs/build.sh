@@ -1,6 +1,6 @@
 #!/bin/sh
-# 公式 plantuml.js を QuickJS のバイトコードにし、QuickJS 本体を wasm2go で Go に変換する。
-# 必要: go, gcc, git, npm, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+# Compiles the official plantuml.js to QuickJS bytecode, and translates QuickJS itself to Go with wasm2go.
+# Needs: go, gcc, git, npm, wasm2go, zig (python3 -m ziglang by default; set ZIG=zig to change it)
 set -eu
 cd "$(dirname "$0")"
 
@@ -20,7 +20,7 @@ if [ ! -d "build/core-$PLANTUML_VERSION" ]; then
 fi
 ENGINE="build/core-$PLANTUML_VERSION/plantuml.js"
 
-# 末尾の export 文から renderToString の短縮名を取り出す
+# Take the minified name of renderToString from the export statement at the end
 FN=$(tail -c 300 "$ENGINE" | sed -n 's/.*[{,]\([A-Za-z0-9_$]*\) as renderToString.*/\1/p')
 [ -n "$FN" ] || { echo "renderToString export not found" >&2; exit 1; }
 {
@@ -39,6 +39,6 @@ gzip -9 -n -c build/all.bc > all.js.gz
 $ZIG cc -target wasm32-wasi -O2 -D_GNU_SOURCE -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS \
   -lwasi-emulated-signal -lwasi-emulated-process-clocks -Wl,-z,stack-size=16777216 -s \
   -Ibuild/quickjs host.c $SRC -o build/q.wasm
-# 既定のアセンブリ出力は QuickJS のジャンプテーブルで失敗するため -pure を使う
+# -pure: the default assembly output fails on the jump tables of QuickJS
 wasm2go -pure -i build/q.wasm -o q/m.go -pkg q -import github.com/rin2yh/go-plantuml-wasm2go/research/quickjs/q
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o app .
