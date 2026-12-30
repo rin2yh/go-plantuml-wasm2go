@@ -56,6 +56,34 @@ jobs:
       - name: Test
         run: go test ./...
 
+  upstream:
+    name: PlantUML regression tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+
+      # The commit the engine was generated from.
+      - name: Fetch PlantUML
+        run: |
+          commit=$(sed -n 's/^PLANTUML_COMMIT=//p' internal/build/build.sh)
+          test -n "$commit"
+          git init -q internal/build/work/plantuml
+          cd internal/build/work/plantuml
+          git fetch -q --depth 1 https://github.com/plantuml/plantuml "$commit"
+          git checkout -q FETCH_HEAD
+
+      - name: Build
+        run: go build -o internal/build/work/vega ./internal/build/vega
+
+      # Fails on any difference that is not in internal/build/vega_known.txt.
+      - name: Compare with the expected SVG
+        run: python3 internal/build/vega.py internal/build/work/plantuml internal/build/work/vega
+
   mutation:
     name: Mutation test
     runs-on: ubuntu-24.04

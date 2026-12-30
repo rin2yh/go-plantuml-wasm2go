@@ -1,7 +1,17 @@
 # go-plantuml-wasm2go
 
-PlantUML 本体（Java）を Go に変換し、図を SVG にするライブラリです。
-cgo と wasm ランタイムは使いません。PlantUML 公式のプロジェクトではありません。
+PlantUML の図を SVG にする Go のライブラリです。
+PlantUML 本体を Go に変換したもので、Java も Graphviz も cgo も使わずに動きます。PlantUML 公式のプロジェクトではありません。
+
+## 使い方
+
+### ライブラリ
+
+Go 1.26 以上で使えます。
+
+```sh
+go get github.com/rin2yh/go-plantuml-wasm2go
+```
 
 ```go
 import puml "github.com/rin2yh/go-plantuml-wasm2go"
@@ -14,6 +24,12 @@ defer r.Close()
 svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 ```
 
+- `Renderer` は使い回せて、複数の goroutine から同時に呼べます。
+- 1 回の `Render` で描くのは、ソースの中の最初の図です。
+- 図の文法の誤りは、`error` ではなく、誤りの内容を描いた SVG として返ります。
+
+### ファイルの読み込み
+
 手元のファイルを `!include` などで読む図には、読める範囲と、相対パスの基準になるフォルダーを渡します。渡さなければ、ファイルは読めません。
 
 ```go
@@ -21,79 +37,29 @@ svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 r, err := puml.New(puml.WithFiles("docs", "diagrams"))
 ```
 
-## 仕組み
+PlantUML の標準ライブラリ（C4、AWS など）とテーマは組み込み済みで、`WithFiles` なしで使えます。
 
-PlantUML 本体に含まれる、C に変換するための実験的な仕組みを使っています。
+### コマンド
 
-```
-PlantUML（Java） --TeaVM--> C --zig cc--> wasm --wasm2go--> Go
-```
-
-`internal/build/build.sh` が、公式の MIT 版のソースをそのまま変換します。文法の解釈、配置、文字の計測、ファイルの読み込みは、すべて本体の処理です。自作しているのは、標準入力の図を SVG にして標準出力に書く入口（`RenderSvg.java`）と、それを呼ぶ Go のコードです。描画のたびに新しいエンジンを動かすため、前の図の影響を受けず、並行して描けます。
-
-## 本体のテストとの照合
-
-PlantUML 本体の回帰テスト（`src/test/resources/vega`）を描き、本体が持つ期待値と比べた結果です。
-
-| 結果 | 件数 | |
-|---|---:|---|
-| 一致 | 1,565 | |
-| 差あり | 19 | 図の中の図 15、`\text{}` の中のギリシャ文字 3、数独 1 |
-| 期待値なし | 1 | |
-| 照合外 | 429 | エラーになることを期待する図、SVG 以外の出力、期待値の指定がない図 |
-
-照合の方法:
+標準入力の図を SVG にして、標準出力に書きます。
 
 ```sh
-go build -o internal/build/work/vega ./internal/build/vega
-python3 internal/build/vega.py internal/build/work/plantuml internal/build/work/vega
+go install github.com/rin2yh/go-plantuml-wasm2go/cmd/puml2svg@latest
+puml2svg < diagram.puml > diagram.svg
 ```
 
-## 制限
+## 互換性と制限
 
-- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。専用のフォントが GPL のため、公式の MIT 版と同じく含めていない。`\alpha` などは専用の字形で描く。
-- 図の中の図（`{{ }}`）と数独は描けない。本体の MIT 版に含まれていない。
+PlantUML 1.2026.11beta1 をもとにしています。本体の回帰テストのうち、SVG を比べられる図の約 99% が、本体の期待値と一致します。
+
+- 図の中の図（`{{ }}`）と数独は描けない。
+- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。
 - URL の `!include` は使えない。
-- クラス図などの配置は、Graphviz ではなく本体内蔵の Smetana で決まる。
-- もとにした PlantUML は開発版（1.2026.11beta1、fea90fc）。C への変換が整ったのが 1.2026.10 より後のため。
-- 非常に大きな図は、エンジンのメモリ（Java のヒープ 64MB）を使い切り、エラーになる。シーケンス図では、3,000 メッセージは描けて、5,000 メッセージはエラーになった。
+- クラス図などの配置は、Graphviz ではなく PlantUML 内蔵の Smetana で決まる。
+- 非常に大きな図はエラーになる。シーケンス図では 3,000 メッセージまで描けることを確かめている。
 - 実行中の描画は中断できない。
 
-## 性能（linux/amd64）
-
-4 コアの環境で、1 枚を描く時間と、`puml2svg` の最大メモリです。
-
-| 図 | 時間 | メモリ |
-|---|---:|---:|
-| シーケンス図（`seq.puml`） | 約 0.05 秒 | 87MB |
-| クラス図（`class.puml`） | 約 0.07 秒 | 93MB |
-| 699 行の ER 図（`large-er.puml`） | 約 0.27 秒 | 128MB |
-
-`puml2svg` のバイナリは約 61MB（`-trimpath -ldflags="-s -w"`）。生成コードは約 98MB で、最初のビルドに 1〜2 分かかります。
-
-## 生成
-
-エンジンの生成コードはコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
-
-```sh
-pip install ziglang==0.17.1
-go install github.com/goccy/wasm2go/cmd/wasm2go@72c98d6
-go generate .
-go test .
-```
-
-JDK 17 以上、`gcc`、`git`、`python3` も使います。4 コアの環境で約 4 分かかります。同梱物の版を変えたら、`NOTICE` も更新します。
-
-## 実験
-
-`research/` には、方式を選ぶために試したものを残しています。ライブラリからは使いません。
-
-- `research/teavm-c/`: 今の方式の元になった試作。GPL 版の全機能を変換
-- `research/teavm-c-min/`: MIT 版から数式や PNG を外し、SVG 出力だけを変換
-- `research/quickjs/`: 公式の `plantuml.js` を、Go に変換した QuickJS で動かす。以前の方式
-- `research/wasmgc/`: 公式 `plantuml.wasm` の直接変換
-
-文書の中の「ルートの `puml2svg`」は、QuickJS を使っていた以前の版を指します。
+最初のビルドには 1〜2 分かかり、バイナリは約 60MB 大きくなります。
 
 ## ライセンス
 
@@ -101,4 +67,8 @@ MIT License です。生成コードには PlantUML（MIT）、Graphviz を Java
 
 テーマと標準ライブラリは、公式の MIT 版と同じく、すべてをデータとして埋め込んでいます。この中には、GPL のもの（テーマ `sunlust`、ライブラリ AdaML）、改変を認めない CC BY-ND 2.0 のアイコン（awslib、ibm）、ライセンスの記載がないものがあります。企業のロゴやアイコンには、各社の商標も含まれます。
 
-このライブラリを組み込んだプログラムを配布するときは、このファイルも添えてください。
+このライブラリを組み込んだプログラムを配布するときは、`NOTICE` も添えてください。
+
+## 開発
+
+[docs/development.md](docs/development.md) を見てください。
