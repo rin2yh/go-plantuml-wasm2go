@@ -1,0 +1,30 @@
+# vega.py の照合で、期待値と違うことがわかっている図。図のパスと結果をタブで区切る。
+# ここにない差が出たときと、ここにある図の結果が変わったときに、vega.py は失敗する。
+
+# 図の中の図（{{ }}）。本体の MIT 版に含まれていない
+nonreg/embedded-svg-size/T04.01-activity-box.puml	fail
+nonreg/embedded-svg-size/T04.02-arrow-label.puml	fail
+nonreg/embedded-svg-size/T04.03-note-class.puml	fail
+nonreg/embedded-svg-size/T04.04-note-sequence.puml	fail
+nonreg/embedded-svg-size/T04.05-note-smetana-theme.puml	fail
+nonreg/group3015/T46.01-mono-line-arrow-plain.puml	fail
+nonreg/group3015/T46.02-mono-line-arrow-theme.puml	fail
+nonreg/group3015/T46.03-mono-line-arrow-variable.puml	fail
+nonreg/group3015/T46.04-mono-line-note-theme.puml	fail
+nonreg/group3015/T46.05-multi-line-note-theme.puml	fail
+tikz/T01.01-tikz-1926-svg.puml	fail
+tikz/T01.02-tikz-1926.puml	fail
+tikz/T01.04-tikz-scale-down.puml	fail
+tikz/T01.05-tikz-scale-nested-scale.puml	fail
+tikz/T01.06-tikz-scale-up.puml	fail
+
+# \text{} の中のギリシャ文字。専用のフォントが GPL のため含めていない
+math/cjk/latex-mixed-alphabets.puml	fail
+math/latex/unicode-cyrillic-greek.puml	fail
+math/latex-cyrillic-greek.puml	fail
+
+# 数独。本体の MIT 版に含まれていない
+nonreg/simple/sudoku-indented-tab.puml	fail
+
+# 本体に期待値のファイルがない
+chart/T07.05-error-missing-endchart.puml	no reference

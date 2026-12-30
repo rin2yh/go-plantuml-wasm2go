@@ -1,6 +1,7 @@
 """PlantUML 本体の vega_common.py を使い、SVG を期待値と照合する。
-使い方: python3 vega.py work/plantuml <go build ./vega で作った実行ファイル>"""
-import collections, concurrent.futures as cf, os, re, subprocess, sys
+使い方: python3 vega.py work/plantuml <go build ./vega で作った実行ファイル>
+結果が vega_known.txt と違えば、終了コード 1 で終わる。"""
+import collections, concurrent.futures as cf, os, subprocess, sys
 import xml.etree.ElementTree as ET
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1] + "/tools/vega-engines")
@@ -36,7 +37,21 @@ def run(puml):
 with cf.ThreadPoolExecutor(os.cpu_count()) as pool:
     results = list(pool.map(run, vc.list_tests()))
 print(dict(collections.Counter(s for _, s, _ in results)))
-bad = [r for r in results if r[1] not in ("pass", "skipped")]
-print(collections.Counter(re.split("/", f)[0] for f, _, _ in bad).most_common(25))
-for r in bad:
-    print("\t".join(r))
+bad = {f: (s, message) for f, s, message in results if s not in ("pass", "skipped")}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vega_known.txt"), encoding="utf-8") as f:
+    known = dict(l.rstrip("\n").split("\t") for l in f if l.strip() and not l.startswith("#"))
+
+new = [f for f in bad if f not in known]
+changed = [f for f in known if f not in bad or bad[f][0] != known[f]]
+status = {f: s for f, s, _ in results}
+print(f"既知の差: {len(known) - len(changed)}")
+if new:
+    print(f"\n新しい差: {len(new)}")
+    print(collections.Counter(f.split("/")[0] for f in new).most_common(25))
+    for f in new:
+        print("\t".join((f, *bad[f])))
+if changed:
+    print(f"\nvega_known.txt と結果が違う図: {len(changed)}")
+    for f in changed:
+        print(f"{f}\t{known[f]} -> {status.get(f, '図がない')}")
+sys.exit(bool(new or changed))
