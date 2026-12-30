@@ -1,0 +1,35 @@
+name: tagpr
+
+on:
+  push:
+    branches:
+      - main
+    # リリース物に影響しない変更だけの push ではリリース PR を作らない。
+    # 次にコードが変わったときのリリース PR には、これらのコミットも含まれる。
+    paths-ignore:
+      - '**.md'
+      - 'research/**'
+      - '.github/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  tagpr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Serialize runs so concurrent pushes don't race the git data API (401).
+    concurrency:
+      group: tagpr-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: Songmu/tagpr@v1.22.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
