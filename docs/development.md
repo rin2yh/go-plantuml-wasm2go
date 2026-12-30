@@ -4,8 +4,9 @@
 
 PlantUML 本体に含まれる、C に変換するための実験的な仕組みを使っています。
 
-```
-PlantUML（Java） --TeaVM--> C --zig cc--> wasm --wasm2go--> Go
+```mermaid
+flowchart LR
+  java["PlantUML（Java）"] -->|TeaVM| c["C"] -->|zig cc| wasm["wasm"] -->|wasm2go| go["Go"]
 ```
 
 `internal/build/build.sh` が、公式の MIT 版のソースをそのまま変換します。文法の解釈、配置、文字の計測、ファイルの読み込みは、すべて本体の処理です。自作しているのは、標準入力の図を SVG にして標準出力に書く入口（`RenderSvg.java`）と、それを呼ぶ Go のコードです。描画のたびに新しいエンジンを動かすため、前の図の影響を受けず、並行して描けます。
