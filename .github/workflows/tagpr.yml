@@ -6,11 +6,14 @@ on:
       - main
     # リリース物に影響しない変更だけの push ではリリース PR を作らない。
     # 次にコードが変わったときのリリース PR には、これらのコミットも含まれる。
-    paths-ignore:
-      - '**.md'
-      - 'research/**'
-      - '.github/**'
-      - 'LICENSE'
+    # リリース PR のマージは CHANGELOG.md だけを変えるので、それは対象に戻す。
+    paths:
+      - '**'
+      - '!**.md'
+      - '!research/**'
+      - '!.github/**'
+      - '!LICENSE'
+      - 'CHANGELOG.md'
   workflow_dispatch:
 
 permissions:
