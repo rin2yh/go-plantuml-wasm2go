@@ -53,3 +53,7 @@ go.work.sum
 /research/teavm-c-min/work/
 /research/teavm-c-min/engine/
 /research/teavm-c-min/plantuml-svg
+
+# gomu: 前回の結果とレポート
+/.gomu/
+/mutation-report.*

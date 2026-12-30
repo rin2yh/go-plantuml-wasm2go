@@ -55,3 +55,45 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+  mutation:
+    name: Mutation test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The comment with the survivors on the pull request.
+      pull-requests: write
+      issues: write
+    env:
+      # v0.3.0 builds one program per mutant, which links the engine each time.
+      # This commit of main builds the package once.
+      GOMU_VERSION: 3b380b86f124fd6a5ec48038701b64cf19361a14
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install gomu
+        run: go install "github.com/sivchari/gomu/cmd/gomu@$GOMU_VERSION"
+
+      # Only the root package has tests of its own. The generated engine is
+      # left out by .gomuignore.
+      - name: gomu
+        run: gomu run . --ci-mode --incremental=false --threshold 75
+        env:
+          CI_MODE: true
+          GITHUB_PR_NUMBER: ${{ github.event.number }}
+          # Not GITHUB_TOKEN: the tests gomu runs would get it.
+          GOMU_GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Survivors
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '```'
+            gomu survivors .
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
