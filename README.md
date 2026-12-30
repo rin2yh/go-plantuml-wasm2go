@@ -1,7 +1,7 @@
 # go-plantuml-wasm2go
 
 PlantUML の図を SVG にする Go のライブラリです。
-PlantUML 本体（Java）を Go に変換したもので、Java、Graphviz、cgo、wasm ランタイムのどれも使わずに、Go だけで動きます。PlantUML 公式のプロジェクトではありません。
+PlantUML 本体を Go に変換したもので、Java も Graphviz も cgo も使わずに動きます。PlantUML 公式のプロジェクトではありません。
 
 ## 使い方
 
@@ -48,31 +48,18 @@ go install github.com/rin2yh/go-plantuml-wasm2go/cmd/puml2svg@latest
 puml2svg < diagram.puml > diagram.svg
 ```
 
-## PlantUML との互換性
+## 互換性と制限
 
-もとにした PlantUML は、開発版の 1.2026.11beta1（fea90fc）です。
-PlantUML 本体の回帰テストのうち、SVG を比べられる 1,584 件中 1,565 件で、本体の期待値と一致します。残りの 19 件は、下の「制限」にある図の中の図、ギリシャ文字、数独です。この照合は CI で確かめています。
+PlantUML 1.2026.11beta1 をもとにしています。本体の回帰テストのうち、SVG を比べられる図の約 99% が、本体の期待値と一致します。
 
-## 制限
-
-- 図の中の図（`{{ }}`）と数独は描けない。本体の MIT 版に含まれていない。
-- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。`\alpha` などは専用の字形で描く。
+- 図の中の図（`{{ }}`）と数独は描けない。
+- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。
 - URL の `!include` は使えない。
-- クラス図などの配置は、Graphviz ではなく本体内蔵の Smetana で決まる。
-- 非常に大きな図は、エンジンのメモリ（64MB）を使い切り、エラーになる。シーケンス図では、3,000 メッセージは描けて、5,000 メッセージはエラーになった。
+- クラス図などの配置は、Graphviz ではなく PlantUML 内蔵の Smetana で決まる。
+- 非常に大きな図はエラーになる。シーケンス図では 3,000 メッセージまで描けることを確かめている。
 - 実行中の描画は中断できない。
 
-## 性能（linux/amd64）
-
-4 コアの環境で、1 枚を描く時間と、`puml2svg` の最大メモリです。
-
-| 図 | 時間 | メモリ |
-|---|---:|---:|
-| シーケンス図（`seq.puml`） | 約 0.05 秒 | 87MB |
-| クラス図（`class.puml`） | 約 0.07 秒 | 93MB |
-| 699 行の ER 図（`large-er.puml`） | 約 0.27 秒 | 128MB |
-
-`puml2svg` のバイナリは約 61MB（`-trimpath -ldflags="-s -w"`）。最初のビルドには 1〜2 分かかります。
+最初のビルドには 1〜2 分かかり、バイナリは約 60MB 大きくなります。
 
 ## ライセンス
 
@@ -84,4 +71,4 @@ MIT License です。生成コードには PlantUML（MIT）、Graphviz を Java
 
 ## 開発
 
-変換の仕組み、エンジンの作り直し方、本体のテストとの照合は [docs/development.md](docs/development.md) にあります。
+[docs/development.md](docs/development.md) を見てください。

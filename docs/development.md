@@ -45,6 +45,20 @@ go build -o internal/build/work/vega ./internal/build/vega
 python3 internal/build/vega.py internal/build/work/plantuml internal/build/work/vega
 ```
 
+## 性能（linux/amd64）
+
+4 コアの環境で、1 枚を描く時間と、`puml2svg` の最大メモリです。
+
+| 図 | 時間 | メモリ |
+|---|---:|---:|
+| シーケンス図（`seq.puml`） | 約 0.05 秒 | 87MB |
+| クラス図（`class.puml`） | 約 0.07 秒 | 93MB |
+| 699 行の ER 図（`large-er.puml`） | 約 0.27 秒 | 128MB |
+
+`puml2svg` のバイナリは約 61MB（`-trimpath -ldflags="-s -w"`）。最初のビルドには 1〜2 分かかります。
+
+非常に大きな図は、Java のヒープ 64MB を使い切ってエラーになります。シーケンス図では、3,000 メッセージは描けて、5,000 メッセージはエラーになりました。
+
 ## 実験
 
 `research/` には、方式を選ぶために試したものを残しています。ライブラリからは使いません。
