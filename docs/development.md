@@ -1,21 +1,21 @@
-# 開発
+# Development
 
-## 仕組み
+## How it works
 
-PlantUML 本体に含まれる、C に変換するための実験的な仕組みを使っています。
+This uses the experimental support for translation to C that is part of PlantUML.
 
 ```mermaid
 flowchart LR
-  java["PlantUML（Java）"] -->|TeaVM| c["C"] -->|zig cc| wasm["wasm"] -->|wasm2go| go["Go"]
+  java["PlantUML (Java)"] -->|TeaVM| c["C"] -->|zig cc| wasm["wasm"] -->|wasm2go| go["Go"]
 ```
 
-`internal/build/build.sh` が、公式の MIT 版のソースをそのまま変換します。文法の解釈、配置、文字の計測、ファイルの読み込みは、すべて本体の処理です。自作しているのは、標準入力の図を SVG にして標準出力に書く入口（`RenderSvg.java`）と、それを呼ぶ Go のコードです。描画のたびに新しいエンジンを動かすため、前の図の影響を受けず、並行して描けます。
+`internal/build/build.sh` translates the official MIT-licensed sources as they are. Parsing, layout, text measurement and file reading are all done by PlantUML. The code written here is the entry point that turns a diagram on standard input into SVG on standard output (`RenderSvg.java`), and the Go code that calls it. Every render runs a new engine, so earlier diagrams have no effect on it, and renders can run in parallel.
 
-もとにした PlantUML が開発版（1.2026.11beta1、fea90fc）なのは、C への変換が整ったのが 1.2026.10 より後のためです。数式の `\text{}` の中のギリシャ文字のフォントは、GPL のため、公式の MIT 版と同じく含めていません。
+The PlantUML version is a development one (1.2026.11beta1, fea90fc) because the translation to C became usable after 1.2026.10. The font for Greek letters inside `\text{}` in formulas is under the GPL, so it is left out, as in the official MIT variant.
 
-## 生成
+## Generating the engine
 
-エンジンの生成コード（約 98MB）はコミットしてあるため、使うだけなら生成は不要です。`internal/build` を変えたときや、PlantUML の版を上げるときに作り直します。
+The generated code of the engine (about 98MB) is committed, so using the library needs no generation. Generate it again after a change to `internal/build`, or to move to another version of PlantUML.
 
 ```sh
 pip install ziglang==0.17.1
@@ -24,49 +24,49 @@ go generate .
 go test .
 ```
 
-JDK 17 以上、`gcc`、`git`、`python3` も使います。4 コアの環境で約 4 分かかります。同梱物の版を変えたら、[NOTICE](../NOTICE) も更新します。
+This also needs JDK 17 or later, `gcc`, `git` and `python3`. It takes about 4 minutes on 4 cores. When the version of a bundled component changes, update [NOTICE](../NOTICE) too.
 
-## 本体のテストとの照合
+## Comparison with PlantUML's tests
 
-PlantUML 本体の回帰テスト（`src/test/resources/vega`）を描き、本体が持つ期待値と比べた結果です。
+The results of drawing PlantUML's regression tests (`src/test/resources/vega`) and comparing them with the expected files in PlantUML:
 
-| 結果 | 件数 | |
+| Result | Count | |
 |---|---:|---|
-| 一致 | 1,565 | |
-| 差あり | 19 | 図の中の図 15、`\text{}` の中のギリシャ文字 3、数独 1 |
-| 期待値なし | 1 | |
-| 照合外 | 429 | エラーになることを期待する図、SVG 以外の出力、期待値の指定がない図 |
+| Match | 1,565 | |
+| Different | 19 | 15 diagrams inside diagrams, 3 with Greek letters inside `\text{}`, 1 sudoku |
+| No expected file | 1 | |
+| Not compared | 429 | Diagrams expected to fail, output other than SVG, no expected output specified |
 
-CI の「PlantUML regression tests」で毎回照合します。差ありと期待値なしの図は `internal/build/vega_known.txt` に載せてあり、それ以外の差が出るか、載っている図の結果が変わると失敗します。PlantUML の版を上げるなどして結果が変わったら、内容を確かめて、このファイルと上の表を更新します。
+The CI job "PlantUML regression tests" makes this comparison every time. The diagrams that differ or have no expected file are listed in `internal/build/vega_known.txt`. The job fails on any other difference, and when the result of a listed diagram changes. When results change, for example with a new version of PlantUML, check them and update that file and the table above.
 
-手元での照合（`internal/build/work/plantuml` は `go generate .` が取得します）:
+To compare locally (`go generate .` fetches `internal/build/work/plantuml`):
 
 ```sh
 go build -o internal/build/work/vega ./internal/build/vega
 python3 internal/build/vega.py internal/build/work/plantuml internal/build/work/vega
 ```
 
-## 性能（linux/amd64）
+## Performance (linux/amd64)
 
-4 コアの環境で、1 枚を描く時間と、`puml2svg` の最大メモリです。
+The time to draw one diagram on 4 cores, and the peak memory of `puml2svg`:
 
-| 図 | 時間 | メモリ |
+| Diagram | Time | Memory |
 |---|---:|---:|
-| シーケンス図（`seq.puml`） | 約 0.05 秒 | 87MB |
-| クラス図（`class.puml`） | 約 0.07 秒 | 93MB |
-| 699 行の ER 図（`large-er.puml`） | 約 0.27 秒 | 128MB |
+| Sequence diagram (`seq.puml`) | about 0.05 s | 87MB |
+| Class diagram (`class.puml`) | about 0.07 s | 93MB |
+| ER diagram of 699 lines (`large-er.puml`) | about 0.27 s | 128MB |
 
-`puml2svg` のバイナリは約 61MB（`-trimpath -ldflags="-s -w"`）。最初のビルドには 1〜2 分かかります。
+The `puml2svg` binary is about 61MB (`-trimpath -ldflags="-s -w"`). The first build takes 1 to 2 minutes.
 
-非常に大きな図は、Java のヒープ 64MB を使い切ってエラーになります。シーケンス図では、3,000 メッセージは描けて、5,000 メッセージはエラーになりました。
+Very large diagrams use up the 64MB Java heap and fail with an error. For sequence diagrams, 3,000 messages worked and 5,000 failed.
 
-## 実験
+## Experiments
 
-`research/` には、方式を選ぶために試したものを残しています。ライブラリからは使いません。
+`research/` keeps what was tried in order to choose the approach. The library does not use it.
 
-- `research/teavm-c/`: 今の方式の元になった試作。GPL 版の全機能を変換
-- `research/teavm-c-min/`: MIT 版から数式や PNG を外し、SVG 出力だけを変換
-- `research/quickjs/`: 公式の `plantuml.js` を、Go に変換した QuickJS で動かす。以前の方式
-- `research/wasmgc/`: 公式 `plantuml.wasm` の直接変換
+- `research/teavm-c/`: the prototype of the current approach. Translates all features of the GPL variant
+- `research/teavm-c-min/`: translates only the SVG output of the MIT variant, without formulas, PNG and so on
+- `research/quickjs/`: runs the official `plantuml.js` on QuickJS translated to Go. The previous approach
+- `research/wasmgc/`: direct translation of the official `plantuml.wasm`
 
-文書の中の「ルートの `puml2svg`」は、QuickJS を使っていた以前の版を指します。
+"The `puml2svg` in the root" in those documents means the earlier version, which used QuickJS.

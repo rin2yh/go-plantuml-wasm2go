@@ -1,7 +1,7 @@
-# vega.py の照合で、期待値と違うことがわかっている図。図のパスと結果をタブで区切る。
-# ここにない差が出たときと、ここにある図の結果が変わったときに、vega.py は失敗する。
+# Diagrams known to differ from the expected SVG in vega.py: the path and the result, separated by a tab.
+# vega.py fails on a difference that is not listed here, and when the result of a listed diagram changes.
 
-# 図の中の図（{{ }}）。本体の MIT 版に含まれていない
+# Diagrams inside diagrams ({{ }}). Not part of the MIT variant of PlantUML
 nonreg/embedded-svg-size/T04.01-activity-box.puml	fail
 nonreg/embedded-svg-size/T04.02-arrow-label.puml	fail
 nonreg/embedded-svg-size/T04.03-note-class.puml	fail
@@ -18,13 +18,13 @@ tikz/T01.04-tikz-scale-down.puml	fail
 tikz/T01.05-tikz-scale-nested-scale.puml	fail
 tikz/T01.06-tikz-scale-up.puml	fail
 
-# \text{} の中のギリシャ文字。専用のフォントが GPL のため含めていない
+# Greek letters inside \text{}. Their font is under the GPL and left out
 math/cjk/latex-mixed-alphabets.puml	fail
 math/latex/unicode-cyrillic-greek.puml	fail
 math/latex-cyrillic-greek.puml	fail
 
-# 数独。本体の MIT 版に含まれていない
+# Sudoku. Not part of the MIT variant of PlantUML
 nonreg/simple/sudoku-indented-tab.puml	fail
 
-# 本体に期待値のファイルがない
+# PlantUML has no expected file
 chart/T07.05-error-missing-endchart.puml	no reference

@@ -1,10 +1,10 @@
 #!/bin/sh
-# PlantUML（Java）の MIT 版を C、wasm、Go の順に変換し、internal/engine を作る。
-# 必要: JDK 17 以上, go, gcc, git, python3, wasm2go, zig（既定は python3 -m ziglang。ZIG=zig で変更可）
+# Translates the MIT-licensed variant of PlantUML (Java) to C, wasm and Go, and writes internal/engine.
+# Needs: JDK 17 or later, go, gcc, git, python3, wasm2go, zig (python3 -m ziglang by default; set ZIG=zig to change it)
 set -eu
 cd "$(dirname "$0")"
 
-# C への変換は 1.2026.10 より後に加わったため、リリースではなくコミットを指定する（1.2026.11beta1）
+# The translation to C was added after 1.2026.10, so this is a commit instead of a release (1.2026.11beta1)
 PLANTUML_COMMIT=fea90fc6fb66ab6626a8af5faa28c686c5670646
 ZIG=${ZIG:-python3 -m ziglang}
 B=$PWD
@@ -19,15 +19,15 @@ if [ "$(git -C "$P" rev-parse -q --verify HEAD)" != "$PLANTUML_COMMIT" ]; then
   git -C "$P" checkout -q -f FETCH_HEAD
 fi
 
-echo "== MIT 版のソース"
+echo "== MIT sources"
 rm -rf "$W/gradle"
 mkdir -p "$W/gradle"
 cp "$B/build.gradle.kts" "$W/gradle/"
 echo 'rootProject.name = "plantuml-svg"' > "$W/gradle/settings.gradle.kts"
 cp "$P/gradle.properties" "$W/gradle/"
 "$P/gradlew" --no-daemon -q -p "$W/gradle" mitSources
-# 本体の patchCompilationInfo と同じ。時刻は、作り直しても変わらないようにコミットのものにする
-# -i.bak: 拡張子を付けると、GNU と BSD（macOS）の sed で同じ意味になる
+# Like patchCompilationInfo of PlantUML. The time is that of the commit, so that every build gives the same result
+# -i.bak: with a suffix, sed of GNU and of BSD (macOS) read the option the same way
 sed -i.bak -e "s/\$version\\$/$(sed -n 's/^version *= *//p' "$P/gradle.properties")/" \
   -e "s/\$git.commit.id\\$/$(git -C "$P" rev-parse --short=7 HEAD)/" \
   -e "s/COMPILE_TIMESTAMP = 000L/COMPILE_TIMESTAMP = $(git -C "$P" log -1 --format=%ct)000L/" \
@@ -43,13 +43,13 @@ cp -r "$P/src/teavm-c/native" .
 sed -i.bak 's/^    int32_t teavm_initNewInstance(/    static inline int32_t teavm_initNewInstance(/' core.h
 python3 "$B/patch.py"
 
-# 埋め込むファイル。本体の C 版（build.gradle.kts の copyNativeResources）と同じにする
+# The files to embed. The same as in PlantUML's own C build (copyNativeResources in build.gradle.kts)
 R=$P/src/main/resources
 mkdir -p native/resources
 cp -r "$R/themes" "$R/svg" "$R/sprites" "$R/openiconic" native/resources/
 cp -r "$R/net/sourceforge/plantuml/emoji/data" native/resources/emoji
 cp -r "$R/org/scilab/forge/jlatexmath" native/resources/jlatexmath
-rm -r native/resources/jlatexmath/greek # GPL のフォント。公式の MIT 版も外している
+rm -r native/resources/jlatexmath/greek # GPL fonts. The official MIT variant leaves them out too
 mkdir -p native/resources/openpdf/org/openpdf/text/pdf/fonts native/resources/openpdf/org/openpdf/text/error_messages
 cp "$R/org/openpdf/text/pdf/fonts/"*.afm "$R/org/openpdf/text/pdf/fonts/glyphlist.txt" \
   native/resources/openpdf/org/openpdf/text/pdf/fonts/
@@ -71,7 +71,7 @@ echo '#include "native/miniz/miniz.c"' > units/n_miniz.c
 cp "$B/http_stub.c" units/n_http.c
 cp "$B/chdir.c" units/n_chdir.c
 mkdir -p objects
-# -iquote: 生成物の string.h などが標準ヘッダーと同名なので、-I では隠してしまう
+# -iquote: the generated string.h and others share their names with standard headers, and -I would hide those
 find units -name '*.c' | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '
   '"$ZIG"' cc -target wasm32-wasi -c -Os -w -fwrapv -ffp-contract=off -fno-strict-aliasing \
     -mllvm -wasm-enable-sjlj -mexception-handling \

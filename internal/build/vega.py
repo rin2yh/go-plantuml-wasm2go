@@ -1,6 +1,6 @@
-"""PlantUML 本体の vega_common.py を使い、SVG を期待値と照合する。
-使い方: python3 vega.py work/plantuml <go build ./vega で作った実行ファイル>
-結果が vega_known.txt と違えば、終了コード 1 で終わる。"""
+"""Compares the SVG with the expected files, using vega_common.py of PlantUML.
+Usage: python3 vega.py work/plantuml <executable made by go build ./vega>
+Exits with 1 if the results differ from vega_known.txt."""
 import collections, concurrent.futures as cf, os, subprocess, sys
 import xml.etree.ElementTree as ET
 sys.dont_write_bytecode = True
@@ -44,14 +44,14 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vega_known.t
 new = [f for f in bad if f not in known]
 changed = [f for f in known if f not in bad or bad[f][0] != known[f]]
 status = {f: s for f, s, _ in results}
-print(f"既知の差: {len(known) - len(changed)}")
+print(f"known differences: {len(known) - len(changed)}")
 if new:
-    print(f"\n新しい差: {len(new)}")
+    print(f"\nnew differences: {len(new)}")
     print(collections.Counter(f.split("/")[0] for f in new).most_common(25))
     for f in new:
         print("\t".join((f, *bad[f])))
 if changed:
-    print(f"\nvega_known.txt と結果が違う図: {len(changed)}")
+    print(f"\ndiagrams whose result differs from vega_known.txt: {len(changed)}")
     for f in changed:
-        print(f"{f}\t{known[f]} -> {status.get(f, '図がない')}")
+        print(f"{f}\t{known[f]} -> {status.get(f, 'no such diagram')}")
 sys.exit(bool(new or changed))

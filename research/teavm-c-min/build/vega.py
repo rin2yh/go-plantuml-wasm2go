@@ -1,5 +1,5 @@
-"""PlantUML 本体の vega_common.py を使い、標準入出力だけの最小版を期待値と照合する。
-使い方: vega_min.py <PlantUML のソース> <実行ファイル>"""
+"""Compares the minimal stdin-to-stdout build with the expected files, using vega_common.py of PlantUML.
+Usage: vega_min.py <PlantUML sources> <executable>"""
 import collections, concurrent.futures as cf, os, re, subprocess, sys
 import xml.etree.ElementTree as ET
 sys.dont_write_bytecode = True

@@ -1,13 +1,15 @@
 # go-plantuml-wasm2go
 
-PlantUML の図を SVG にする Go のライブラリです。
-PlantUML 本体を Go に変換したもので、Java も Graphviz も cgo も使わずに動きます。PlantUML 公式のプロジェクトではありません。
+English | [日本語](README.ja.md)
 
-## 使い方
+A Go library that renders PlantUML diagrams to SVG.
+It is PlantUML itself, translated to Go, and runs without Java, Graphviz or cgo. This is not an official PlantUML project.
 
-### ライブラリ
+## Usage
 
-Go 1.26 以上で使えます。
+### Library
+
+Requires Go 1.26 or later.
 
 ```sh
 go get github.com/rin2yh/go-plantuml-wasm2go
@@ -24,51 +26,51 @@ defer r.Close()
 svg, err := r.Render("@startuml\nAlice -> Bob\n@enduml")
 ```
 
-- `Renderer` は使い回せて、複数の goroutine から同時に呼べます。
-- 1 回の `Render` で描くのは、ソースの中の最初の図です。
-- 図の文法の誤りは、`error` ではなく、誤りの内容を描いた SVG として返ります。
+- A `Renderer` can be reused, and called from several goroutines at once.
+- `Render` draws the first diagram in the source.
+- A syntax error in the diagram comes back as an SVG that shows the error, not as an `error`.
 
-### ファイルの読み込み
+### Reading files
 
-手元のファイルを `!include` などで読む図には、読める範囲と、相対パスの基準になるフォルダーを渡します。渡さなければ、ファイルは読めません。
+For diagrams that read local files, for example with `!include`, pass the folder they may read and the folder that relative paths start from. Without this option, diagrams cannot read files.
 
 ```go
-// 図からは docs の中だけが見える。相対パスは docs/diagrams が基準
+// Diagrams see only what is in docs. Relative paths start from docs/diagrams
 r, err := puml.New(puml.WithFiles("docs", "diagrams"))
 ```
 
-PlantUML の標準ライブラリ（C4、AWS など）とテーマは組み込み済みで、`WithFiles` なしで使えます。
+The PlantUML standard library (C4, AWS and so on) and the themes are built in, and work without `WithFiles`.
 
-### コマンド
+### Command
 
-標準入力の図を SVG にして、標準出力に書きます。
+Reads a diagram from standard input and writes SVG to standard output.
 
 ```sh
 go install github.com/rin2yh/go-plantuml-wasm2go/cmd/puml2svg@latest
 puml2svg < diagram.puml > diagram.svg
 ```
 
-## 互換性と制限
+## Compatibility and limitations
 
-PlantUML 1.2026.11beta1 をもとにしています。本体の回帰テストのうち、SVG を比べられる図の約 99% が、本体の期待値と一致します。
+Based on PlantUML 1.2026.11beta1. Of the diagrams in PlantUML's own regression tests whose SVG can be compared, about 99% match the expected output.
 
-- 図の中の図（`{{ }}`）と数独は描けない。
-- 数式の `\text{}` の中のギリシャ文字は、見る環境のフォントで表示する。
-- URL の `!include` は使えない。
-- クラス図などの配置は、Graphviz ではなく PlantUML 内蔵の Smetana で決まる。
-- 非常に大きな図はエラーになる。シーケンス図では 3,000 メッセージまで描けることを確かめている。
-- 実行中の描画は中断できない。
+- Diagrams inside diagrams (`{{ }}`) and sudoku are not drawn.
+- Greek letters inside `\text{}` in formulas are shown in a font of the viewer's system.
+- `!include` of a URL does not work.
+- Class diagrams and similar ones are laid out by Smetana, which is built into PlantUML, not by Graphviz.
+- Very large diagrams fail with an error. Sequence diagrams of up to 3,000 messages have been confirmed to work.
+- A render in progress cannot be cancelled.
 
-最初のビルドには 1〜2 分かかり、バイナリは約 60MB 大きくなります。
+The first build takes 1 to 2 minutes, and adds about 60MB to the binary.
 
-## ライセンス
+## License
 
-MIT License です。生成コードには PlantUML（MIT）、Graphviz を Java に移した Smetana（EPL 1.0）、TeaVM（Apache 2.0）などが含まれ、それぞれのライセンスに従います。一覧と全文は [NOTICE](NOTICE) にあります。
+MIT License. The generated code contains PlantUML (MIT), Smetana, a Java port of Graphviz (EPL 1.0), TeaVM (Apache 2.0) and others, each under its own license. See [NOTICE](NOTICE) for the list and the full texts.
 
-テーマと標準ライブラリは、公式の MIT 版と同じく、すべてをデータとして埋め込んでいます。この中には、GPL のもの（テーマ `sunlust`、ライブラリ AdaML）、改変を認めない CC BY-ND 2.0 のアイコン（awslib、ibm）、ライセンスの記載がないものがあります。企業のロゴやアイコンには、各社の商標も含まれます。
+Like the official MIT variant, this library embeds all themes and the whole standard library as data. Some of these are under the GPL (the theme `sunlust` and the library AdaML), some are icons under CC BY-ND 2.0, which does not allow changes (awslib and ibm), and some state no license. Company logos and icons may also be trademarks of their owners.
 
-このライブラリを組み込んだプログラムを配布するときは、`NOTICE` も添えてください。
+When you distribute a program that includes this library, include `NOTICE` with it.
 
-## 開発
+## Development
 
-[docs/development.md](docs/development.md) を見てください。
+See [docs/development.md](docs/development.md).
