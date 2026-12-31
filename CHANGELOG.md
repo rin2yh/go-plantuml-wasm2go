@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.1.1](https://github.com/rin2yh/go-plantuml-wasm2go/compare/v0.1.0...v0.1.1) - 2026-12-30
+
+- Add gomu mutation testing to CI by @rin2yh in https://github.com/rin2yh/go-plantuml-wasm2go/pull/30
+- Compare with PlantUML's regression tests in CI, and rewrite the README for users by @rin2yh in https://github.com/rin2yh/go-plantuml-wasm2go/pull/32
+- Write everything in English, with a Japanese README by @rin2yh in https://github.com/rin2yh/go-plantuml-wasm2go/pull/33
+
 ## [v0.1.0](https://github.com/rin2yh/go-plantuml-wasm2go/commits/v0.1.0) - 2026-12-30
 
 - Add monorepo layout and QuickJS + wasm2go experiment by @rin2yh in https://github.com/rin2yh/go-plantuml-wasm2go/pull/1
